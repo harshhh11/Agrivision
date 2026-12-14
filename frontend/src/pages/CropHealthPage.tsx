@@ -1,27 +1,11 @@
-import React, { useState } from "react";
+import React from "react";
 import { useFarm } from "../context/FarmContext";
 import { useI18n } from "../i18n";
-import {
-  Sprout, Droplets, Sun, Info, CheckCircle2,
-  Calendar, Layers, Clock, TrendingUp
-} from "lucide-react";
-import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis,
-  Tooltip, CartesianGrid
-} from "recharts";
-
-const healthTrendData = [
-  { date: "01 Sep", value: 72, label: "Good" },
-  { date: "05 Sep", value: 75, label: "Good" },
-  { date: "10 Sep", value: 78, label: "Good" },
-  { date: "15 Sep", value: 81, label: "Healthy" },
-  { date: "18 Sep", value: 83, label: "Healthy" },
-  { date: "22 Sep", value: 84, label: "Healthy" },
-];
+import { Sprout, CheckCircle2, Droplets, Sun, Activity } from "lucide-react";
 
 export const CropHealthPage: React.FC = () => {
   const { fields, selectedField, setSelectedField } = useFarm();
-  const { t, formatArea, translateFrequency } = useI18n();
+  const { t, translateFrequency } = useI18n();
   const activePlot = selectedField || fields[0] || null;
 
   const stages = [
@@ -32,136 +16,160 @@ export const CropHealthPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FBFBFB] text-black font-sans px-6 py-10 max-w-7xl mx-auto">
-      
+    <div className="min-h-screen bg-[#F8F8F6] text-[#111111] font-sans px-5 md:px-10 py-9 max-w-[1380px] mx-auto">
       {/* Editorial Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-6 border-b border-[#EBEBEB] gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-6 border-b border-[#E4E4DF] gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-2 text-xs text-[#6F6F6F]">
-            <Sprout className="w-4 h-4 text-emerald-600" />
-            <span>{t("demoBadge")} • {activePlot?.name}</span>
+          <div className="flex items-center gap-2 mb-3 text-[11px] font-mono text-[#575753]">
+            <Sprout className="w-3.5 h-3.5 text-[#1C3D2E]" strokeWidth={1.5} />
+            <span>
+              {t("demoBadge")} / {activePlot?.name}
+            </span>
           </div>
-          <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-black">
+          <h1 className="font-serif text-4xl md:text-5xl font-normal tracking-[-0.025em] text-[#111111]">
             {t("myCropTitle")}
           </h1>
-          <p className="text-base text-[#6F6F6F] mt-2">
+          <p className="text-[15px] text-[#575753] mt-2">
             {t("myCropSubtitle")}
           </p>
         </div>
 
         {/* Plot Selector */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {(fields || []).map((plot) => (
             <button
               key={plot._id}
               onClick={() => setSelectedField(plot)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                 activePlot?._id === plot._id
-                  ? "bg-black text-white shadow-xs"
-                  : "bg-white text-[#6F6F6F] border border-[#EBEBEB] hover:border-black"
+                  ? "bg-[#111111] text-white"
+                  : "bg-white text-[#575753] border border-[#E4E4DF] hover:text-[#111111]"
               }`}
             >
-              {plot.code}: {plot.cropVariety.split(" ")[0]}
+              <span className="font-mono mr-1 opacity-75">{plot.code}</span>
+              {plot.cropVariety.split(" ")[0]}
             </button>
           ))}
         </div>
       </div>
 
-      {/* 4 Core Farmer Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-        
-        {/* Card 1: Crop Greenness */}
-        <div className="bg-white p-6 rounded-3xl border border-[#EBEBEB] shadow-sm">
-          <span className="text-xs font-semibold text-[#6F6F6F] block mb-2">{t("cropGreenness")}</span>
-          <div className="text-3xl font-bold text-emerald-700">
+      {/* Unified 4-Column Architectural Metric Ledger */}
+      <div className="bg-white border border-[#E4E4DF] rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E4DF] mb-8 overflow-hidden">
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[10px] font-mono uppercase tracking-[0.11em] text-[#8C8C86]">
+              {t("cropGreenness")}
+            </span>
+            <Activity className="w-4 h-4 text-[#575753]" strokeWidth={1.5} />
+          </div>
+          <div className="text-3xl font-serif text-[#1C3D2E]">
             {t("valGood")}
           </div>
-          <p className="text-xs text-[#6F6F6F] mt-2 leading-relaxed">
+          <p className="text-xs text-[#575753] mt-2 leading-relaxed">
             {t("cropGreennessDesc")}
           </p>
-          <span className="text-[11px] text-neutral-400 font-mono mt-3 block">
-            NDVI: 0.84 • {t("demoBadge")}
+          <span className="text-[11px] text-[#8C8C86] font-mono mt-4 block">
+            NDVI 0.84 · {t("demoBadge")}
           </span>
         </div>
 
-        {/* Card 2: Crop Growth Stage */}
-        <div className="bg-white p-6 rounded-3xl border border-[#EBEBEB] shadow-sm">
-          <span className="text-xs font-semibold text-[#6F6F6F] block mb-2">{t("cropGrowth")}</span>
-          <div className="text-2xl font-bold text-black">
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[10px] font-mono uppercase tracking-[0.11em] text-[#8C8C86]">
+              {t("cropGrowth")}
+            </span>
+            <Sprout className="w-4 h-4 text-[#575753]" strokeWidth={1.5} />
+          </div>
+          <div className="text-2xl font-semibold tracking-tight text-[#111111]">
             {t("stageGrandGrowth").split("(")[0]}
           </div>
-          <p className="text-xs text-[#6F6F6F] mt-2 leading-relaxed">
-            {activePlot?.cropDurationMonths || 14} {t("optDuration")} ({activePlot?.cropVariety})
+          <p className="text-xs text-[#575753] mt-2 leading-relaxed">
+            {activePlot?.cropDurationMonths || 14} {t("optDuration")} (
+            {activePlot?.cropVariety})
           </p>
-          <span className="text-[11px] text-neutral-400 mt-3 block">
+          <span className="text-[11px] text-[#8C8C86] mt-4 block">
             {t("stageGrowthDesc")}
           </span>
         </div>
 
-        {/* Card 3: Water Condition */}
-        <div className="bg-white p-6 rounded-3xl border border-[#EBEBEB] shadow-sm">
-          <span className="text-xs font-semibold text-[#6F6F6F] block mb-2">{t("waterCondition")}</span>
-          <div className="text-3xl font-bold text-blue-700">
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[10px] font-mono uppercase tracking-[0.11em] text-[#8C8C86]">
+              {t("waterCondition")}
+            </span>
+            <Droplets className="w-4 h-4 text-[#575753]" strokeWidth={1.5} />
+          </div>
+          <div className="text-3xl font-serif text-[#111111]">
             {t("valAdequate")}
           </div>
-          <p className="text-xs text-[#6F6F6F] mt-2 leading-relaxed">
-            35.2% {t("rootZoneMoisture")} ({translateFrequency(activePlot?.irrigationFrequency || "2 times/week")})
+          <p className="text-xs text-[#575753] mt-2 leading-relaxed">
+            35.2% {t("rootZoneMoisture")} (
+            {translateFrequency(
+              activePlot?.irrigationFrequency || "2 times/week"
+            )}
+            )
           </p>
-          <span className="text-[11px] text-neutral-400 mt-3 block">
+          <span className="text-[11px] text-[#8C8C86] mt-4 block">
             {t("rootMoistureSufficient")}
           </span>
         </div>
 
-        {/* Card 4: Weather & Sunlight */}
-        <div className="bg-white p-6 rounded-3xl border border-[#EBEBEB] shadow-sm">
-          <span className="text-xs font-semibold text-[#6F6F6F] block mb-2">{t("sunlightWeather")}</span>
-          <div className="text-2xl font-bold text-black">
-            29.5°C • 8.4 hrs
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[10px] font-mono uppercase tracking-[0.11em] text-[#8C8C86]">
+              {t("sunlightWeather")}
+            </span>
+            <Sun className="w-4 h-4 text-[#575753]" strokeWidth={1.5} />
           </div>
-          <p className="text-xs text-[#6F6F6F] mt-2 leading-relaxed">
+          <div className="text-2xl font-mono font-semibold text-[#111111]">
+            29.5°C · 8.4h
+          </div>
+          <p className="text-xs text-[#575753] mt-2 leading-relaxed">
             {t("optimalSunshine")}
           </p>
-          <span className="text-[11px] text-neutral-400 mt-3 block">
+          <span className="text-[11px] text-[#8C8C86] mt-4 block">
             {t("agroClimaticZone")}
           </span>
         </div>
-
       </div>
 
-      {/* ==================================================
-          CROP GROWTH STAGE TIMELINE
-          ================================================== */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#EBEBEB] shadow-sm mb-10">
-        <h2 className="text-lg font-semibold text-black mb-1">
+      {/* Crop Growth Stage Timeline */}
+      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#E4E4DF]">
+        <h2 className="font-serif text-2xl text-[#111111] mb-1">
           {t("cropStage")}
         </h2>
-        <p className="text-xs text-[#6F6F6F] mb-6">
+        <p className="text-xs text-[#575753] mb-6">
           {t("caneActiveStalkStage")}
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
           {stages.map((st, idx) => (
             <div
               key={idx}
-              className={`p-4 rounded-2xl border ${
+              className={`p-4 rounded-xl border ${
                 st.active
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                  ? "bg-[#111111] border-[#111111] text-white"
                   : st.done
-                  ? "bg-neutral-50 border-[#EBEBEB] text-[#6F6F6F]"
-                  : "bg-white border-[#EBEBEB] text-[#9E9E9E]"
+                  ? "bg-[#F8F8F6] border-[#E4E4DF] text-[#575753]"
+                  : "bg-white border-[#E4E4DF] text-[#8C8C86]"
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold">{idx + 1}</span>
-                {st.done && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-                {st.active && <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />}
+                <span className="text-[11px] font-mono">0{idx + 1}</span>
+                {st.done && (
+                  <CheckCircle2 className="w-4 h-4 text-[#1C3D2E]" />
+                )}
+                {st.active && (
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/80">
+                    Active
+                  </span>
+                )}
               </div>
-              <div className="text-sm font-semibold">{st.name}</div>
+              <div className="text-sm font-medium">{st.name}</div>
             </div>
           ))}
         </div>
       </div>
-
     </div>
   );
 };

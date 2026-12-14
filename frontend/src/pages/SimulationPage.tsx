@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useFarm } from "../context/FarmContext";
+import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n";
 import { api } from "../services/api";
 import {
@@ -8,9 +10,11 @@ import {
 } from "lucide-react";
 
 export const SimulationPage: React.FC = () => {
-  const { fields, selectedField } = useFarm();
+  const { fields, selectedField, updateField } = useFarm();
+  const { farmerProfile, updateFarmerProfile } = useAuth();
   const { t, formatYield, unit } = useI18n();
   const activePlot = selectedField || fields[0] || null;
+  const [appliedToFarm, setAppliedToFarm] = useState(false);
 
   // Active parameter category
   const [activeCategory, setActiveCategory] = useState<"water" | "soil" | "duration" | "pest" | "rain" | "temp" | "sun">("water");
@@ -30,19 +34,60 @@ export const SimulationPage: React.FC = () => {
     seed_variety: activePlot?.cropVariety || "Co 86032"
   };
 
-  // What-If State
-  const [irrigation, setIrrigation] = useState<string>("3 times/week");
-  const [nitrogen, setNitrogen] = useState<number>(240);
-  const [phosphorus, setPhosphorus] = useState<number>(80);
-  const [potassium, setPotassium] = useState<number>(160);
-  const [duration, setDuration] = useState<number>(14);
-  const [pestControl, setPestControl] = useState<string>("Integrated");
-  const [rainfall, setRainfall] = useState<number>(1280);
-  const [temperature, setTemperature] = useState<number>(29.5);
-  const [sunlight, setSunlight] = useState<number>(8.4);
+  // What-If State (initialized from activePlot / farmerProfile)
+  const [irrigation, setIrrigation] = useState<string>(activePlot?.irrigationFrequency || farmerProfile?.irrigationFrequency || "3 times/week");
+  const [nitrogen, setNitrogen] = useState<number>(activePlot?.nitrogen ?? farmerProfile?.nitrogen ?? 240);
+  const [phosphorus, setPhosphorus] = useState<number>(activePlot?.phosphorus ?? farmerProfile?.phosphorus ?? 80);
+  const [potassium, setPotassium] = useState<number>(activePlot?.potassium ?? farmerProfile?.potassium ?? 160);
+  const [duration, setDuration] = useState<number>(activePlot?.cropDurationMonths ?? farmerProfile?.cropDurationMonths ?? 14);
+  const [pestControl, setPestControl] = useState<string>(activePlot?.pestControl || farmerProfile?.pestControl || "Integrated");
+  const [rainfall, setRainfall] = useState<number>(activePlot?.rainfallMm ?? farmerProfile?.rainfall ?? 1280);
+  const [temperature, setTemperature] = useState<number>(activePlot?.temperatureC ?? 29.5);
+  const [sunlight, setSunlight] = useState<number>(activePlot?.dailySunlightHours ?? farmerProfile?.sunlight ?? 8.4);
 
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
+
+  useEffect(() => {
+    setAppliedToFarm(false);
+  }, [irrigation, nitrogen, phosphorus, potassium, duration, pestControl, rainfall, temperature, sunlight]);
+
+  const applySimulationToFarm = () => {
+    const newQAcre = Number(simYieldQ.toFixed(1));
+    const newTonnesHa = Number((newQAcre * 0.247105).toFixed(1));
+
+    if (activePlot) {
+      updateField(activePlot._id, {
+        ...activePlot,
+        irrigationFrequency: irrigation,
+        nitrogen,
+        phosphorus,
+        potassium,
+        cropDurationMonths: duration,
+        pestControl,
+        rainfallMm: rainfall,
+        temperatureC: temperature,
+        dailySunlightHours: sunlight,
+        predictedYieldQAcre: newQAcre,
+        predictedYieldTonnesHa: newTonnesHa,
+        predictedYield: newTonnesHa,
+      });
+    }
+
+    updateFarmerProfile({
+      irrigationFrequency: irrigation,
+      nitrogen,
+      phosphorus,
+      potassium,
+      cropDurationMonths: duration,
+      pestControl,
+      rainfall,
+      sunlight,
+      targetYieldQAcre: newQAcre,
+    });
+
+    setAppliedToFarm(true);
+  };
 
   const runSimulation = async () => {
     setLoading(true);
@@ -94,9 +139,9 @@ export const SimulationPage: React.FC = () => {
   const simYieldQ = result?.simulated?.yield_q_acre || 583.0;
   const deltaQ = simYieldQ - baseYieldQ;
 
-  const baseFmt = formatYield(Number((baseYieldQ * 0.247105).toFixed(1)), baseYieldQ);
-  const simFmt = formatYield(Number((simYieldQ * 0.247105).toFixed(1)), simYieldQ);
-  const deltaFmt = formatYield(Number((Math.abs(deltaQ) * 0.247105).toFixed(1)), Math.abs(deltaQ));
+  const baseFmt = formatYield(Number((baseYieldQ * 0.247105).toFixed(1)), Number(baseYieldQ.toFixed(1)));
+  const simFmt = formatYield(Number((simYieldQ * 0.247105).toFixed(1)), Number(simYieldQ.toFixed(1)));
+  const deltaFmt = formatYield(Number((Math.abs(deltaQ) * 0.247105).toFixed(1)), Number(Math.abs(deltaQ).toFixed(1)));
 
   return (
     <div className="min-h-screen bg-[#FBFBFB] text-black font-sans px-6 py-10 max-w-5xl mx-auto">
@@ -499,14 +544,38 @@ export const SimulationPage: React.FC = () => {
 
         </div>
 
-        {/* Simple Explanation Note */}
-        <div className="p-4 rounded-2xl bg-neutral-50 border border-[#EBEBEB] text-xs text-[#6F6F6F] leading-relaxed">
-          <p className="font-medium text-black mb-1">
-            📢 {t("modelEstimateNote")}
-          </p>
-          <p>
-            {t("notAGuarantee")}
-          </p>
+        {/* Simple Explanation Note + Apply to My Farm */}
+        <div className="p-4 rounded-2xl bg-neutral-50 border border-[#EBEBEB] text-xs text-[#6F6F6F] leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="font-medium text-black mb-1">
+              {t("modelEstimateNote")}
+            </p>
+            <p>
+              {t("notAGuarantee")}
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={applySimulationToFarm}
+              className={`px-5 py-2.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                appliedToFarm
+                  ? "bg-emerald-600 text-white"
+                  : "bg-[#2D5A27] hover:bg-[#23471E] text-white"
+              }`}
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>{appliedToFarm ? "Applied to My Farm" : "Apply to My Farm"}</span>
+            </button>
+            {appliedToFarm && (
+              <Link
+                to="/farm"
+                className="px-4 py-2.5 rounded-full text-xs font-semibold bg-black text-white hover:bg-neutral-800 transition-all"
+              >
+                View Home →
+              </Link>
+            )}
+          </div>
         </div>
 
       </div>

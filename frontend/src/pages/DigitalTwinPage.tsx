@@ -2,15 +2,17 @@ import React, { useState } from "react";
 import { useFarm } from "../context/FarmContext";
 import { useI18n } from "../i18n";
 import { DigitalTwinMap } from "../components/DigitalTwinMap";
+import { DigitalTwin3D } from "../components/DigitalTwin3D";
 import { FieldDetailModal } from "../components/FieldDetailModal";
 import { Field } from "../types";
-import { HelpCircle, Edit3, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
+import { HelpCircle, Edit3, ArrowRight, CheckCircle2, AlertCircle, Box, Map } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export const DigitalTwinPage: React.FC = () => {
   const { farm, fields, selectedField, setSelectedField } = useFarm();
   const { t, formatYield, formatArea, translateCropStage, translateSoilType, translateFrequency } = useI18n();
   const [activeInspectorField, setActiveInspectorField] = useState<Field | null>(null);
+  const [viewMode, setViewMode] = useState<"3d" | "map">("3d");
 
   const activeField = selectedField || fields[0] || null;
   const yieldFormatted = activeField
@@ -21,34 +23,60 @@ export const DigitalTwinPage: React.FC = () => {
     : { primary: "139.6 tonnes/ha", secondary: "(565 quintals/acre)", unitLabel: "tonnes/ha" };
 
   return (
-    <div className="w-full min-h-[calc(100vh-65px)] bg-[#F8F9FA] text-black font-sans px-4 sm:px-6 lg:px-8 py-5 flex flex-col">
+    <div className="w-full min-h-[calc(100vh-65px)] bg-[#F8F8F6] text-[#111111] font-sans px-4 sm:px-6 lg:px-8 py-6 flex flex-col">
       
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 shrink-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-[#E4E4DF] shrink-0">
         <div>
-          <div className="flex items-center gap-2 text-xs text-[#6F6F6F] mb-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-medium text-neutral-700">{t("demoBadge")}</span>
-            <span>•</span>
+          <div className="flex items-center gap-2 text-[11px] font-mono text-[#575753] mb-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#1C3D2E]" />
+            <span className="font-medium text-[#111111]">{t("demoBadge")}</span>
+            <span className="text-[#D4D4CE]">/</span>
             <span>{farm?.totalAreaHa || 12.5} {t("hectares")} ({farm?.village || "Shirol, Kolhapur"})</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-950">
+          <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-[-0.025em] text-[#111111]">
             {t("navMyFarm")}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* 3D Twin vs Satellite Map Mode Switcher */}
+          <div className="inline-flex items-center bg-white border border-[#E4E4DF] p-0.5 rounded-full text-xs">
+            <button
+              onClick={() => setViewMode("3d")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-medium transition-colors ${
+                viewMode === "3d"
+                  ? "bg-[#1B4332] text-white"
+                  : "text-[#575753] hover:text-[#111111]"
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span>3D Twin</span>
+            </button>
+            <button
+              onClick={() => setViewMode("map")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-medium transition-colors ${
+                viewMode === "map"
+                  ? "bg-[#1B4332] text-white"
+                  : "text-[#575753] hover:text-[#111111]"
+              }`}
+            >
+              <Map className="w-3.5 h-3.5" />
+              <span>Satellite Map</span>
+            </button>
+          </div>
+
           <Link
             to="/simulation"
-            className="inline-flex items-center gap-1.5 bg-white border border-[#E5E5E5] text-neutral-800 text-xs px-4 py-2 rounded-full font-medium hover:bg-neutral-50 transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 bg-white border border-[#E4E4DF] text-[#111111] text-xs px-4 py-2 rounded-full font-medium hover:bg-[#F3F3F0] transition-colors"
           >
-            <HelpCircle className="w-3.5 h-3.5 text-neutral-500" />
+            <HelpCircle className="w-3.5 h-3.5 text-[#575753]" />
             <span>{t("navWhatIf")}</span>
           </Link>
 
           <Link
             to="/recommendations"
-            className="inline-flex items-center gap-1.5 bg-black text-white text-xs px-4 py-2 rounded-full font-medium hover:bg-neutral-800 transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 bg-[#111111] text-white text-xs px-4 py-2 rounded-full font-medium hover:bg-[#1C3D2E] transition-colors"
           >
             <span>{t("navWhatShouldIDo")}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -60,36 +88,66 @@ export const DigitalTwinPage: React.FC = () => {
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-5 items-start">
         
         {/* ==================================================
-            LEFT COLUMN: Agricultural Satellite Map
+            LEFT COLUMN: 3D Digital Twin / Satellite Map
             ================================================== */}
         <div className="w-full h-[460px] sm:h-[520px] lg:h-[calc(100vh-160px)] min-h-[460px] lg:min-h-[580px]">
-          <DigitalTwinMap
-            fields={fields}
-            selectedField={selectedField}
-            onSelectField={(f) => {
-              setSelectedField(f);
-            }}
-            showLayerSelector={true}
-          />
+          {viewMode === "3d" ? (
+            <DigitalTwin3D
+              fields={fields}
+              selectedField={selectedField}
+              onSelectField={(f) => {
+                setSelectedField(f);
+              }}
+            />
+          ) : (
+            <DigitalTwinMap
+              fields={fields}
+              selectedField={selectedField}
+              onSelectField={(f) => {
+                setSelectedField(f);
+              }}
+              showLayerSelector={true}
+            />
+          )}
         </div>
 
         {/* ==================================================
-            RIGHT COLUMN: Farm & Field Details Panel
+            RIGHT COLUMN: Architectural Field Inspector
             ================================================== */}
-        <div className="w-full lg:max-h-[calc(100vh-160px)] lg:overflow-y-auto bg-white border border-[#E5E5E5] rounded-2xl md:rounded-3xl p-5 md:p-6 shadow-xs flex flex-col justify-between space-y-5">
+        <div className="w-full lg:max-h-[calc(100vh-160px)] lg:overflow-y-auto bg-white border border-[#E4E4DF] rounded-2xl p-5 md:p-6 flex flex-col justify-between space-y-5">
           
           <div className="space-y-4">
+            {/* Quick Plot Selector Tabs */}
+            <div className="flex items-center gap-1 bg-[#F3F3F0] p-1 rounded-xl border border-[#E4E4DF]">
+              {fields.map((f) => {
+                const isSel = activeField?._id === f._id;
+                return (
+                  <button
+                    key={f._id}
+                    onClick={() => setSelectedField(f)}
+                    className={`flex-1 py-1.5 rounded-lg text-[11px] font-mono font-semibold transition-colors ${
+                      isSel
+                        ? "bg-white text-[#111111] shadow-brand-sm"
+                        : "text-[#575753] hover:text-[#111111]"
+                    }`}
+                  >
+                    {f.code}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Panel Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#EBEBEB]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E4E4DF]">
               <div>
-                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#6F6F6F] block">
+                <span className="text-[10px] font-mono uppercase tracking-[0.11em] text-[#8C8C86] block">
                   {t("demoBadge")}
                 </span>
-                <h2 className="text-base font-bold text-neutral-950">
+                <h2 className="font-serif text-xl text-[#111111] tracking-tight">
                   {activeField ? activeField.name : t("navMyFarm")}
                 </h2>
               </div>
-              <span className="text-xs font-mono bg-neutral-100 text-neutral-800 px-2.5 py-1 rounded-full font-semibold">
+              <span className="text-[11px] font-mono bg-[#F3F3F0] text-[#111111] border border-[#E4E4DF] px-2.5 py-1 rounded-full font-semibold">
                 {activeField?.code || "FLD-01"}
               </span>
             </div>
@@ -97,29 +155,52 @@ export const DigitalTwinPage: React.FC = () => {
             {activeField ? (
               <>
                 {/* Field Overview Specs */}
-                <div className="flex items-center justify-between text-xs text-[#555555] bg-neutral-50 px-3.5 py-2.5 rounded-xl border border-neutral-200/70">
+                <div className="flex items-center justify-between text-xs text-[#575753] bg-[#F8F8F6] px-3.5 py-2.5 rounded-xl border border-[#E4E4DF]">
                   <div>
-                    <span className="text-[10px] text-[#888888] uppercase block">{t("sugarcaneCrop")}</span>
-                    <span className="font-semibold text-neutral-900">{activeField.cropVariety || "Co 86032"}</span>
+                    <span className="text-[10px] font-mono text-[#8C8C86] uppercase block">{t("sugarcaneCrop")}</span>
+                    <span className="font-semibold text-[#111111]">{activeField.cropVariety || "Co 86032"}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-[#888888] uppercase block">{t("hectares")}</span>
-                    <span className="font-semibold text-neutral-900">{formatArea(activeField.areaHa, activeField.areaAcres)}</span>
+                    <span className="text-[10px] font-mono text-[#8C8C86] uppercase block">{t("hectares")}</span>
+                    <span className="font-mono font-semibold text-[#111111]">{formatArea(activeField.areaHa, activeField.areaAcres)}</span>
                   </div>
                 </div>
 
-                {/* Expected Crop Card (Yield Result with Unit Toggle Support) */}
-                <div className="p-4 rounded-2xl bg-neutral-900 text-white shadow-sm relative overflow-hidden">
-                  <div className="relative z-10">
-                    <span className="text-[10px] font-mono font-medium tracking-wider text-neutral-400 uppercase block mb-1">
+                {/* Expected Crop Card (Heritage Forest Brand Card) */}
+                <div className="p-5 rounded-2xl bg-[#1B4332] text-white">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[10px] font-mono tracking-[0.12em] text-white/70 uppercase">
                       {t("cardExpectedCrop")}
                     </span>
-                    <div className="text-3xl font-extrabold text-white tracking-tight">
-                      {yieldFormatted.primary}
-                    </div>
-                    <span className="text-xs text-neutral-400 mt-1 block">
-                      {yieldFormatted.secondary}
+                    <span className="text-[10px] font-mono bg-white/15 text-white px-2 py-0.5 rounded-full">
+                      XGBoost
                     </span>
+                  </div>
+                  <div className="text-3xl font-serif text-white tracking-tight tabular-nums">
+                    {yieldFormatted.primary}
+                  </div>
+                  <span className="text-xs font-mono text-white/75 mt-1 block">
+                    {yieldFormatted.secondary}
+                  </span>
+                </div>
+
+                {/* Live NPK & Moisture Bar Strip */}
+                <div className="p-3.5 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF] grid grid-cols-4 gap-2 text-center">
+                  <div>
+                    <span className="text-[10px] font-mono text-[#8C8C86] block">N</span>
+                    <span className="text-xs font-mono font-semibold text-[#1B4332]">{activeField.nitrogen || 240}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-mono text-[#8C8C86] block">P</span>
+                    <span className="text-xs font-mono font-semibold text-[#1E5266]">{activeField.phosphorus || 80}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-mono text-[#8C8C86] block">K</span>
+                    <span className="text-xs font-mono font-semibold text-[#B86B2B]">{activeField.potassium || 160}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-mono text-[#8C8C86] block">H₂O</span>
+                    <span className="text-xs font-mono font-semibold text-[#1E5266]">{(activeField.currentSoilMoisture || 34.2).toFixed(0)}%</span>
                   </div>
                 </div>
 

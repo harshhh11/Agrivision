@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Field } from "../types";
 import { useFarm } from "../context/FarmContext";
+import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n";
 import { api } from "../services/api";
 import { X, CheckCircle2, RotateCcw, Sparkles } from "lucide-react";
@@ -12,6 +13,7 @@ interface FieldDetailModalProps {
 
 export const FieldDetailModal: React.FC<FieldDetailModalProps> = ({ field, onClose }) => {
   const { updateField } = useFarm();
+  const { updateFarmerProfile } = useAuth();
   const { t, formatYield } = useI18n();
 
   const [variety, setVariety] = useState<string>("Co 86032");
@@ -70,10 +72,24 @@ export const FieldDetailModal: React.FC<FieldDetailModalProps> = ({ field, onClo
       if (res.data?.field) {
         updateField(field._id, res.data.field);
         setPredictionResult(res.data.prediction);
+        updateFarmerProfile({
+          sugarcaneVariety: res.data.field.cropVariety || variety,
+          soilType: res.data.field.soilType || soilType,
+          cropDurationMonths: res.data.field.cropDurationMonths || duration,
+          irrigationFrequency: res.data.field.irrigationFrequency || irrigation,
+          pestControl: res.data.field.pestControl || pestControl,
+          rainfall: res.data.field.rainfallMm || rainfall,
+          sunlight: res.data.field.dailySunlightHours || sunlight,
+          nitrogen: res.data.field.nitrogen ?? nitrogen,
+          phosphorus: res.data.field.phosphorus ?? phosphorus,
+          potassium: res.data.field.potassium ?? potassium,
+          targetYieldQAcre: res.data.field.predictedYieldQAcre || res.data.prediction?.predictedYieldQAcre,
+        });
       }
     } catch (err) {
       console.error("Failed to update field:", err);
       // Optimistic local update
+      const optimisticQAcre = Number((560 + ((nitrogen - 240) * 0.18) + ((phosphorus - 80) * 0.35) + ((potassium - 160) * 0.22) + (irrigation === "Daily Drip" ? 18 : irrigation === "3 times/week" ? 6 : irrigation === "1 time/week" ? -22 : -42)).toFixed(1));
       const updatedField = {
         ...field,
         cropVariety: variety,
@@ -87,13 +103,26 @@ export const FieldDetailModal: React.FC<FieldDetailModalProps> = ({ field, onClo
         nitrogen,
         phosphorus,
         potassium,
-        predictedYieldQAcre: Number((560 + (nitrogen > 220 ? 15 : 0) + (irrigation === "3 times/week" ? 20 : 0)).toFixed(1)),
-        predictedYieldTonnesHa: Number(((560 + (nitrogen > 220 ? 15 : 0) + (irrigation === "3 times/week" ? 20 : 0)) * 0.247105).toFixed(1))
+        predictedYieldQAcre: optimisticQAcre,
+        predictedYieldTonnesHa: Number((optimisticQAcre * 0.247105).toFixed(1))
       };
       updateField(field._id, updatedField);
       setPredictionResult({
         predictedYieldQAcre: updatedField.predictedYieldQAcre,
         predictedYieldTonnesHa: updatedField.predictedYieldTonnesHa
+      });
+      updateFarmerProfile({
+        sugarcaneVariety: variety,
+        soilType,
+        cropDurationMonths: duration,
+        irrigationFrequency: irrigation,
+        pestControl,
+        rainfall,
+        sunlight,
+        nitrogen,
+        phosphorus,
+        potassium,
+        targetYieldQAcre: optimisticQAcre,
       });
     } finally {
       setSaving(false);

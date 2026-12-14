@@ -12,7 +12,7 @@ import {
   Cell,
   CartesianGrid
 } from "recharts";
-import { BarChart3, PieChart as PieIcon, TrendingUp, Sparkles } from "lucide-react";
+import { BarChart3, PieChart as PieIcon, TrendingUp, Activity } from "lucide-react";
 import { Field } from "../types";
 import { FarmerProfile } from "../context/AuthContext";
 import { useI18n } from "../i18n";
@@ -23,8 +23,8 @@ interface FarmAnalyticsProps {
   preferredUnit?: "tonnes_ha" | "quintals_acre";
 }
 
-const NPK_COLORS = ["#10B981", "#0EA5E9", "#F59E0B"]; // N (Green), P (Blue), K (Amber)
-const VARIETY_COLORS = ["#10B981", "#8B5CF6", "#F59E0B", "#EC4899", "#3B82F6"];
+const NPK_COLORS = ["#1B4332", "#1E5266", "#B86B2B"]; // Heritage Forest, River Teal, Warm Terracotta
+const VARIETY_COLORS = ["#1B4332", "#1E5266", "#B86B2B", "#52685B", "#8F6F56"];
 
 export const FarmAnalytics: React.FC<FarmAnalyticsProps> = ({
   fields = [],
@@ -104,43 +104,43 @@ export const FarmAnalytics: React.FC<FarmAnalyticsProps> = ({
   const pieColors = pieMode === "npk" ? NPK_COLORS : VARIETY_COLORS;
 
   return (
-    <section className="mb-12">
+    <section className="mb-14">
       {/* Section Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 pb-4 border-b border-[#EBEBEB] gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 pb-4 border-b border-[#E6E6E4] gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5 text-xs text-[#6F6F6F]">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span className="font-semibold uppercase tracking-wider text-[11px] text-neutral-600">
+          <div className="flex items-center gap-2 mb-1.5">
+            <Activity className="w-3.5 h-3.5 text-[#2D5A27]" />
+            <span className="agri-eyebrow">
               {t("analyticsBadge")}
             </span>
           </div>
-          <h2 className="text-xl md:text-2xl font-semibold text-black tracking-tight">
+          <h2 className="font-serif text-2xl md:text-[30px] font-normal tracking-[-0.02em] text-[#111111]">
             {t("analyticsTitle")}
           </h2>
-          <p className="text-xs text-[#6F6F6F] mt-1">
+          <p className="text-[13px] text-[#6F6F6F] mt-1">
             {t("analyticsSubtitle")}
           </p>
         </div>
 
         {/* Quick Insight Pill */}
-        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium self-start md:self-end">
-          <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-          <span>{t("avgForecast")}: <strong>+{isQPerAcre ? `14.2 ${t("quintalsPerAcre")}` : `3.5 ${t("tonnesPerHa")}`}</strong> {t("aboveBenchmark")}</span>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EEF3F0] border border-[#1B4332]/20 text-xs text-[#1B4332] font-medium self-start md:self-end">
+          <TrendingUp className="w-3.5 h-3.5 text-[#1B4332]" strokeWidth={1.75} />
+          <span>{t("avgForecast")}: <strong className="font-mono tabular-nums">+{isQPerAcre ? `14.2 ${t("quintalsPerAcre")}` : `3.5 ${t("tonnesPerHa")}`}</strong> {t("aboveBenchmark")}</span>
         </div>
       </div>
 
       {/* Grid: 2 Charts Side by Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
         {/* ========================================================= */}
         {/* CHART 1: INTERACTIVE BAR CHART (7 cols on Desktop)         */}
         {/* ========================================================= */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-[#EBEBEB] shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-7 agri-card p-6 flex flex-col justify-between">
           <div>
             {/* Bar Chart Header & Controls */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-[#F2F2F2] gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-neutral-900 text-white flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-[#1B4332] text-white flex items-center justify-center shrink-0">
                   <BarChart3 className="w-4 h-4" />
                 </div>
                 <div>
@@ -202,24 +202,24 @@ export const FarmAnalytics: React.FC<FarmAnalyticsProps> = ({
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;
                         return (
-                          <div className="bg-neutral-900 text-white px-3.5 py-2.5 rounded-xl shadow-xl text-xs space-y-1 border border-neutral-700">
-                            <div className="font-semibold text-white border-b border-neutral-700 pb-1 flex items-center justify-between gap-4">
+                          <div className="bg-white text-[#111111] px-3.5 py-2.5 rounded-xl shadow-brand-md text-xs space-y-1 border border-[#E4E4DF]">
+                            <div className="font-semibold text-[#111111] border-b border-[#F0F0EC] pb-1 flex items-center justify-between gap-4">
                               <span>{data.fullName}</span>
-                              <span className="text-[10px] text-emerald-400 font-mono">{data.variety}</span>
+                              <span className="text-[10px] text-[#575753] font-mono">{data.variety}</span>
                             </div>
                             {barMetric === "yield" ? (
                               <>
                                 <div className="flex items-center justify-between gap-3 pt-0.5">
-                                  <span className="text-neutral-400">{t("expectedYieldChartName")}:</span>
-                                  <span className="font-bold text-emerald-400">{data.expectedYield} {unitLabel}</span>
+                                  <span className="text-[#575753]">{t("expectedYieldChartName")}:</span>
+                                  <span className="font-mono font-semibold text-[#111111]">{data.expectedYield} {unitLabel}</span>
                                 </div>
                                 <div className="flex items-center justify-between gap-3">
-                                  <span className="text-neutral-400">{t("targetYieldChartName")}:</span>
-                                  <span className="text-neutral-200">{data.targetYield} {unitLabel}</span>
+                                  <span className="text-[#575753]">{t("targetYieldChartName")}:</span>
+                                  <span className="font-mono text-[#575753]">{data.targetYield} {unitLabel}</span>
                                 </div>
-                                <div className="text-[10px] text-neutral-400 pt-1 border-t border-neutral-800">
+                                <div className="text-[10px] text-[#575753] pt-1 border-t border-[#F0F0EC]">
                                   {t("varianceLabel")}:{" "}
-                                  <strong className={data.expectedYield >= data.targetYield ? "text-emerald-400" : "text-amber-400"}>
+                                  <strong className="font-mono text-[#111111]">
                                     {data.expectedYield >= data.targetYield ? "+" : ""}
                                     {(data.expectedYield - data.targetYield).toFixed(0)} {unitLabel}
                                   </strong>
@@ -227,8 +227,8 @@ export const FarmAnalytics: React.FC<FarmAnalyticsProps> = ({
                               </>
                             ) : (
                               <div className="flex items-center justify-between gap-3 pt-0.5">
-                                <span className="text-neutral-400">{t("cultivatedAreaChartName")}:</span>
-                                <span className="font-bold text-emerald-400">{data.areaAcres} {t("acres")}</span>
+                                <span className="text-[#575753]">{t("cultivatedAreaChartName")}:</span>
+                                <span className="font-mono font-semibold text-[#111111]">{data.areaAcres} {t("acres")}</span>
                               </div>
                             )}
                           </div>
@@ -246,25 +246,25 @@ export const FarmAnalytics: React.FC<FarmAnalyticsProps> = ({
                       <Bar
                         name={`${t("expectedYieldChartName")} (${unitLabel})`}
                         dataKey="expectedYield"
-                        fill="#10B981"
-                        radius={[6, 6, 0, 0]}
-                        animationDuration={1000}
+                        fill="#1B4332"
+                        radius={[5, 5, 0, 0]}
+                        animationDuration={800}
                       />
                       <Bar
                         name={`${t("targetYieldChartName")} (${unitLabel})`}
                         dataKey="targetYield"
-                        fill="#94A3B8"
-                        radius={[6, 6, 0, 0]}
-                        animationDuration={1200}
+                        fill="#D5D2CA"
+                        radius={[5, 5, 0, 0]}
+                        animationDuration={900}
                       />
                     </>
                   ) : (
                     <Bar
                       name={`${t("cultivatedAreaChartName")} (${t("acres")})`}
                       dataKey="areaAcres"
-                      fill="#0EA5E9"
-                      radius={[6, 6, 0, 0]}
-                      animationDuration={1000}
+                      fill="#1E5266"
+                      radius={[5, 5, 0, 0]}
+                      animationDuration={800}
                     />
                   )}
                 </BarChart>
@@ -282,17 +282,17 @@ export const FarmAnalytics: React.FC<FarmAnalyticsProps> = ({
         {/* ========================================================= */}
         {/* CHART 2: INTERACTIVE PIE / DONUT CHART (5 cols on Desktop) */}
         {/* ========================================================= */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-[#EBEBEB] shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-5 agri-card p-6 flex flex-col justify-between">
           <div>
             {/* Pie Chart Header & Controls */}
-            <div className="flex items-center justify-between pb-4 mb-3 border-b border-[#F2F2F2]">
+            <div className="flex items-center justify-between pb-4 mb-3 border-b border-[#F2F2F0]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-[#1E5266] text-white flex items-center justify-center shrink-0">
                   <PieIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-black leading-tight">
-                    {pieMode === "npk" ? t("soilNPKRatio") : t("sugarcaneVarietyAllocation")}
+                  <h3 className="text-sm font-semibold text-[#111111] leading-tight">
+                    {pieMode === "npk" ? t("soilNutrientNPKRatio") : t("sugarcaneVarietyAllocation")}
                   </h3>
                   <span className="text-[11px] text-[#6F6F6F]">
                     {pieMode === "npk" ? t("fertilizerDistribution") : t("acreagePerCultivar")}

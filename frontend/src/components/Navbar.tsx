@@ -3,7 +3,15 @@ import { Link, useLocation } from "react-router-dom";
 import { useI18n, Language, languageList } from "../i18n";
 import { useAuth } from "../context/AuthContext";
 import { ProfileDropdown } from "./ProfileDropdown";
-import { Globe, ChevronDown, Menu, X, User } from "lucide-react";
+import { BrandLogo } from "./BrandLogo";
+import {
+  Globe,
+  ChevronDown,
+  Menu,
+  X,
+  Layers,
+  ArrowUpRight,
+} from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
@@ -11,13 +19,14 @@ export const Navbar: React.FC = () => {
   const { farmerProfile } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
-  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const langDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close language dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (langDropdownRef.current && !langDropdownRef.current.contains(event.target as Node)) {
+      if (
+        langDropdownRef.current &&
+        !langDropdownRef.current.contains(event.target as Node)
+      ) {
         setLangDropdownOpen(false);
       }
     };
@@ -25,34 +34,47 @@ export const Navbar: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Close mobile menu on route change
   useEffect(() => {
     setMobileMenuOpen(false);
     setLangDropdownOpen(false);
   }, [location.pathname]);
 
-  // Clean, farmer-first navigation links
   const navLinks = [
     {
       name: t("navMyFarm"),
       path: "/farm",
-      isActive: location.pathname === "/dashboard" || location.pathname === "/farm" || location.pathname === "/twin"
+      isActive:
+        location.pathname === "/dashboard" ||
+        location.pathname === "/farm",
     },
     {
       name: t("navMyCrop"),
       path: "/crop-health",
-      isActive: location.pathname === "/crop-health" || location.pathname === "/water" || location.pathname === "/soil" || location.pathname === "/insights"
+      isActive:
+        location.pathname === "/crop-health" ||
+        location.pathname === "/water" ||
+        location.pathname === "/soil" ||
+        location.pathname === "/insights",
+    },
+    {
+      name: t("navWhatIf"),
+      path: "/simulation",
+      isActive:
+        location.pathname === "/simulation" ||
+        location.pathname === "/what-if",
     },
     {
       name: t("navWhatShouldIDo"),
       path: "/recommendations",
-      isActive: location.pathname === "/recommendations"
+      isActive:
+        location.pathname === "/recommendations" ||
+        location.pathname === "/what-should-i-do",
     },
     {
       name: t("navPastRecords"),
       path: "/history",
-      isActive: location.pathname === "/history"
-    }
+      isActive: location.pathname === "/history",
+    },
   ];
 
   const languageLabels: Record<Language, string> = {
@@ -63,60 +85,47 @@ export const Navbar: React.FC = () => {
     kn: "ಕನ್ನಡ",
     te: "తెలుగు",
     ta: "தமிழ்",
-    pa: "ਪੰਜਾਬੀ"
+    pa: "ਪੰਜਾਬੀ",
   };
 
   return (
-    <header className="sticky top-0 z-[1000] w-full bg-white/95 backdrop-blur-md border-b border-black/[0.06] transition-all">
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-4 flex items-center justify-between gap-8">
-        
-        {/* ==================================================
-            LEFT: AgriVision Logo (Editorial Serif)
-            ================================================== */}
-        <Link 
-          to="/" 
-          className="group flex items-center shrink-0 transition-opacity hover:opacity-85"
+    <header className="sticky top-0 z-[1000] w-full bg-white/85 backdrop-blur-xl border-b border-[#E6E6E1] transition-all">
+      <div className="max-w-[1440px] mx-auto px-5 md:px-10 h-16 flex items-center justify-between gap-4">
+        {/* LEFT: Brand Mark */}
+        <Link
+          to="/"
+          className="group flex items-center shrink-0 transition-opacity hover:opacity-90"
         >
-          <span className="font-serif text-[28px] sm:text-[30px] font-normal tracking-[-0.03em] text-[#111111] leading-none">
-            AgriVision
-          </span>
+          <BrandLogo variant="dark" size="sm" />
         </Link>
 
-        {/* ==================================================
-            CENTER: Farmer-First Navigation (Inter / Devanagari)
-            ================================================== */}
-        <nav className="hidden lg:flex items-center gap-7 xl:gap-9">
+        {/* CENTER: Floating Pill Navigation */}
+        <nav className="hidden lg:flex items-center gap-1 bg-[#F3F3F0] p-1 rounded-full border border-[#E6E6E1]/80">
           {navLinks.map((item) => (
             <Link
               key={item.path}
               to={item.path}
-              className={`relative text-[14px] xl:text-[15px] py-1 transition-colors duration-200 whitespace-nowrap ${
+              className={`relative text-[13px] px-4 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap ${
                 item.isActive
-                  ? "text-[#111111] font-medium"
-                  : "text-[#6F6F6F] font-normal hover:text-[#111111]"
+                  ? "bg-white text-[#0A0F0D] font-semibold shadow-[0_1px_3px_rgba(10,15,13,0.08)]"
+                  : "text-[#646864] font-medium hover:text-[#0A0F0D]"
               }`}
             >
               {item.name}
-              {item.isActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#111111] rounded-full" />
-              )}
             </Link>
           ))}
         </nav>
 
-        {/* ==================================================
-            RIGHT: Language Selector + Open My Farm CTA
-            ================================================== */}
-        <div className="hidden sm:flex items-center gap-3 shrink-0">
-          
-          {/* Unit Toggle (Compact) */}
-          <div className="flex items-center bg-[#F2F2F2] rounded-full p-0.5 border border-[#E5E5E5] text-[11px] font-medium">
+        {/* RIGHT: Controls & 3D Twin CTA */}
+        <div className="hidden sm:flex items-center gap-2.5 shrink-0">
+          {/* Unit Toggle */}
+          <div className="flex items-center bg-[#F3F3F0] rounded-full p-0.5 border border-[#E6E6E1] text-[11px] font-medium h-9">
             <button
               onClick={() => setUnit("quintals_acre")}
-              className={`px-2.5 py-1 rounded-full transition-all duration-150 ${
+              className={`px-3 py-1 rounded-full transition-all duration-150 ${
                 unit === "quintals_acre"
-                  ? "bg-white text-black shadow-xs font-semibold"
-                  : "text-[#6F6F6F] hover:text-black"
+                  ? "bg-white text-[#0A0F0D] shadow-brand-sm font-semibold"
+                  : "text-[#646864] hover:text-[#0A0F0D]"
               }`}
               title="Quintals/acre"
             >
@@ -124,10 +133,10 @@ export const Navbar: React.FC = () => {
             </button>
             <button
               onClick={() => setUnit("tonnes_ha")}
-              className={`px-2.5 py-1 rounded-full transition-all duration-150 ${
+              className={`px-3 py-1 rounded-full transition-all duration-150 ${
                 unit === "tonnes_ha"
-                  ? "bg-white text-black shadow-xs font-semibold"
-                  : "text-[#6F6F6F] hover:text-black"
+                  ? "bg-white text-[#0A0F0D] shadow-brand-sm font-semibold"
+                  : "text-[#646864] hover:text-[#0A0F0D]"
               }`}
               title="Tonnes/ha"
             >
@@ -135,108 +144,128 @@ export const Navbar: React.FC = () => {
             </button>
           </div>
 
-          {/* Minimal Language Selector Pill */}
+          {/* Language Selector */}
           <div className="relative" ref={langDropdownRef}>
             <button
               onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-              className="h-10 px-3.5 rounded-full bg-white border border-[#E8E8E8] hover:border-[#D1D1D1] text-[13px] text-[#6F6F6F] hover:text-[#111111] flex items-center gap-1.5 transition-all shadow-xs"
+              className="h-9 px-3.5 rounded-full bg-white border border-[#E6E6E1] hover:border-[#C2C6C0] text-[12px] text-[#3A3E3A] hover:text-[#0A0F0D] flex items-center gap-1.5 transition-all"
               aria-expanded={langDropdownOpen}
               aria-label="Select Language"
             >
-              <Globe className="w-3.5 h-3.5 text-[#888888]" strokeWidth={1.5} />
+              <Globe className="w-3.5 h-3.5 text-[#646864]" strokeWidth={1.75} />
               <span className="font-medium tracking-tight">
                 {languageLabels[language]}
               </span>
-              <ChevronDown className="w-3 h-3 text-[#9E9E9E]" />
+              <ChevronDown className="w-3 h-3 text-[#8E928E]" />
             </button>
 
             {langDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-44 max-h-80 overflow-y-auto bg-white rounded-2xl shadow-xl border border-[#E8E8E8] py-1.5 z-50 animate-fade-in divide-y divide-neutral-100">
+              <div className="absolute right-0 mt-2 w-44 max-h-80 overflow-y-auto bg-white rounded-2xl shadow-brand-lg border border-[#E6E6E1] py-1.5 z-50 animate-fade-in divide-y divide-neutral-100">
                 {languageList.map((lang) => (
                   <button
                     key={lang.code}
-                    onClick={() => { setLanguage(lang.code); setLangDropdownOpen(false); }}
-                    className={`w-full text-left px-4 py-2 text-[13px] transition-colors hover:bg-neutral-50 flex items-center justify-between ${
-                      language === lang.code ? "font-medium text-[#111111] bg-neutral-50/50" : "text-[#6F6F6F]"
+                    onClick={() => {
+                      setLanguage(lang.code);
+                      setLangDropdownOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-2 text-[13px] transition-colors hover:bg-[#F7F7F5] flex items-center justify-between ${
+                      language === lang.code
+                        ? "font-semibold text-[#0A0F0D] bg-[#F7F7F5]"
+                        : "text-[#646864]"
                     }`}
                   >
                     <span className="font-medium">{lang.nativeName}</span>
-                    <span className="text-[11px] text-[#9E9E9E] font-normal">{lang.name}</span>
-                    {language === lang.code && <span className="w-1.5 h-1.5 rounded-full bg-black ml-1 shrink-0" />}
+                    <span className="text-[11px] text-[#9E9E96] font-normal">
+                      {lang.name}
+                    </span>
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Profile Dropdown / Login */}
+          {/* Profile Dropdown */}
           <ProfileDropdown />
 
-          {/* Primary CTA: Open My Farm */}
+          {/* Primary CTA: Digital Twin */}
           <Link
             to="/twin"
-            className="h-10 px-5 rounded-full bg-[#000000] text-white text-[14px] font-medium flex items-center justify-center transition-all duration-200 hover:scale-[1.02] active:scale-95 shadow-xs"
+            className="h-9 px-4 rounded-full bg-[#1B4332] hover:bg-[#143326] text-white text-[12.5px] font-medium flex items-center gap-1.5 transition-colors active:scale-95"
           >
-            {t("navOpenMyFarm")}
+            <Layers className="w-3.5 h-3.5 text-white/85" />
+            <span>{t("navOpenMyFarm")}</span>
+            <ArrowUpRight className="w-3.5 h-3.5 opacity-75" />
           </Link>
         </div>
 
-        {/* ==================================================
-            MOBILE MENU TOGGLE
-            ================================================== */}
+        {/* MOBILE MENU TOGGLE */}
         <div className="flex lg:hidden items-center gap-2">
           <Link
             to="/twin"
-            className="h-8.5 px-3 rounded-full bg-[#000000] text-white text-[12px] font-medium flex items-center justify-center sm:hidden"
+            className="h-8.5 px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-[12px] font-medium flex items-center gap-1 sm:hidden"
           >
-            {t("navOpenMyFarm")}
+            <Layers className="w-3 h-3 text-white/80" />
+            <span>{t("navOpenMyFarm")}</span>
           </Link>
 
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="w-9 h-9 rounded-full border border-[#E8E8E8] flex items-center justify-center text-[#111111] hover:bg-neutral-100 transition-colors"
+            className="w-9 h-9 rounded-full border border-[#E6E6E1] bg-white flex items-center justify-center text-[#0A0F0D] hover:bg-[#F3F3F0] transition-colors"
             aria-label="Toggle Menu"
           >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            {mobileMenuOpen ? (
+              <X className="w-4 h-4" />
+            ) : (
+              <Menu className="w-4 h-4" />
+            )}
           </button>
         </div>
-
       </div>
 
-      {/* ==================================================
-          MOBILE DROPDOWN DRAWER
-          ================================================== */}
+      {/* MOBILE DROPDOWN DRAWER */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-t border-black/[0.06] px-6 py-5 space-y-4 animate-fade-in shadow-xl max-h-[80vh] overflow-y-auto">
-          
-          {/* Mobile Profile Card */}
+        <div className="lg:hidden bg-white border-t border-[#E6E6E1] px-6 py-5 space-y-4 animate-fade-in shadow-brand-lg max-h-[80vh] overflow-y-auto">
           <Link
             to="/profile"
             onClick={() => setMobileMenuOpen(false)}
-            className="w-full p-3 rounded-2xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200/80 flex items-center justify-between text-left transition-colors block"
+            className="w-full p-3.5 rounded-2xl bg-[#F7F7F5] hover:bg-[#EFEFEA] border border-[#E6E6E1] flex items-center justify-between text-left transition-colors"
           >
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-black text-white font-serif text-sm font-bold flex items-center justify-center">
-                {farmerProfile?.name ? farmerProfile.name.split(" ").map((n: string) => n[0]).slice(0, 2).join("").toUpperCase() : "FP"}
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#0B120E] text-white font-serif text-sm font-bold flex items-center justify-center">
+                {farmerProfile?.name
+                  ? farmerProfile.name
+                      .split(" ")
+                      .map((n: string) => n[0])
+                      .slice(0, 2)
+                      .join("")
+                      .toUpperCase()
+                  : "FP"}
               </div>
               <div>
-                <span className="text-xs font-semibold text-black block">{farmerProfile?.name || "Farmer Profile"}</span>
-                <span className="text-[10px] text-neutral-500">{farmerProfile?.totalAreaAcres || 10.4} Acres • {farmerProfile?.district || "Maharashtra"}</span>
+                <span className="text-xs font-semibold text-[#0A0F0D] block">
+                  {farmerProfile?.name || "Farmer Profile"}
+                </span>
+                <span className="text-[11px] text-[#646864]">
+                  {farmerProfile?.totalAreaAcres || 10.4} Acres •{" "}
+                  {farmerProfile?.district || "Maharashtra"}
+                </span>
               </div>
             </div>
-            <span className="text-xs text-neutral-500 font-medium">{t("myProfile")} →</span>
+            <span className="text-xs text-[#1B4332] font-semibold">
+              {t("myProfile")} →
+            </span>
           </Link>
 
-          <nav className="flex flex-col space-y-3">
+          <nav className="flex flex-col space-y-1.5">
             {navLinks.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`text-sm py-2 px-3 rounded-xl transition-colors ${
+                className={`text-sm py-2.5 px-4 rounded-xl transition-colors ${
                   item.isActive
-                    ? "bg-neutral-900 text-white font-medium"
-                    : "text-[#4A4A4A] bg-neutral-50 hover:bg-neutral-100"
+                    ? "bg-[#0B120E] text-white font-medium"
+                    : "text-[#4A4E4A] bg-[#F7F7F5] hover:bg-[#EFEFEA]"
                 }`}
               >
                 {item.name}
@@ -244,17 +273,18 @@ export const Navbar: React.FC = () => {
             ))}
           </nav>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-[#EBEBEB]">
-            {/* Language Selection */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-[#E6E6E1]">
             <div className="flex flex-col gap-1.5 text-xs">
-              <span className="text-[#6F6F6F]">Language:</span>
+              <span className="text-[#646864] font-medium">Language:</span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {languageList.map((lang) => (
                   <button
                     key={lang.code}
                     onClick={() => setLanguage(lang.code)}
                     className={`px-2.5 py-1 rounded-full text-xs transition-colors ${
-                      language === lang.code ? "bg-black text-white font-medium shadow-xs" : "text-[#6F6F6F] bg-neutral-100 hover:bg-neutral-200"
+                      language === lang.code
+                        ? "bg-[#0B120E] text-white font-medium"
+                        : "text-[#646864] bg-[#F3F3F0] hover:bg-[#E6E6E1]"
                     }`}
                   >
                     {lang.nativeName}
@@ -263,19 +293,26 @@ export const Navbar: React.FC = () => {
               </div>
             </div>
 
-            {/* Unit Selection */}
             <div className="flex items-center justify-between sm:justify-start gap-2 text-xs">
-              <span className="text-[#6F6F6F]">Unit:</span>
+              <span className="text-[#646864] font-medium">Unit:</span>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setUnit("quintals_acre")}
-                  className={`px-2.5 py-1 rounded-full text-xs ${unit === "quintals_acre" ? "bg-black text-white font-medium" : "text-[#6F6F6F] bg-neutral-100"}`}
+                  className={`px-2.5 py-1 rounded-full text-xs ${
+                    unit === "quintals_acre"
+                      ? "bg-[#0B120E] text-white font-medium"
+                      : "text-[#646864] bg-[#F3F3F0]"
+                  }`}
                 >
                   Q/acre
                 </button>
                 <button
                   onClick={() => setUnit("tonnes_ha")}
-                  className={`px-2.5 py-1 rounded-full text-xs ${unit === "tonnes_ha" ? "bg-black text-white font-medium" : "text-[#6F6F6F] bg-neutral-100"}`}
+                  className={`px-2.5 py-1 rounded-full text-xs ${
+                    unit === "tonnes_ha"
+                      ? "bg-[#0B120E] text-white font-medium"
+                      : "text-[#646864] bg-[#F3F3F0]"
+                  }`}
                 >
                   t/ha
                 </button>

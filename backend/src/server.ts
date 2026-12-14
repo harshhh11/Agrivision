@@ -21,6 +21,30 @@ app.use(cors({
 app.use(express.json());
 app.use(morgan("dev"));
 
+// Lazy one-time initialization for both local server and Vercel serverless
+let initPromise: Promise<void> | null = null;
+function ensureInitialized(): Promise<void> {
+  if (!initPromise) {
+    initPromise = (async () => {
+      await connectDB();
+      await seedDatabase(false); // Auto-seeds if database is empty
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+app.use(async (_req: Request, _res: Response, next: NextFunction) => {
+  try {
+    await ensureInitialized();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // API Routes
 app.use("/api", apiRouter);
 
@@ -43,21 +67,20 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   });
 });
 
-async function startServer() {
-  try {
-    await connectDB();
-    await seedDatabase(false); // Auto-seeds if database is empty
-
-    app.listen(PORT, () => {
-      console.log(`\n======================================================`);
-      console.log(`🌾 AgriTwin Express Backend listening on http://localhost:${PORT}`);
-      console.log(`🌱 API Base: http://localhost:${PORT}/api`);
-      console.log(`======================================================\n`);
+if (!process.env.VERCEL) {
+  ensureInitialized()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`\n======================================================`);
+        console.log(`🌾 AgriTwin Express Backend listening on http://localhost:${PORT}`);
+        console.log(`🌱 API Base: http://localhost:${PORT}/api`);
+        console.log(`======================================================\n`);
+      });
+    })
+    .catch((err: any) => {
+      console.error("[AgriTwin] Fatal server startup error:", err.message);
+      process.exit(1);
     });
-  } catch (err: any) {
-    console.error("[AgriTwin] Fatal server startup error:", err.message);
-    process.exit(1);
-  }
 }
 
-startServer();
+export default app;

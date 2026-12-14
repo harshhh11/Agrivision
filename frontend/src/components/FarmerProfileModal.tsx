@@ -15,7 +15,7 @@ interface FarmerProfileModalProps {
 
 export const FarmerProfileModal: React.FC<FarmerProfileModalProps> = ({ isOpen, onClose }) => {
   const { farmerProfile, updateFarmerProfile, logout } = useAuth();
-  const { selectedField, setSelectedField, farm, setFarm } = useFarm();
+  const { selectedField, setSelectedField, updateField, farm, setFarm } = useFarm();
   const { t, formatYield, formatArea, translateCropStage, translateSoilType, translateIrrigation, translateFrequency, translateLocation, translateFarmName } = useI18n();
 
   const [activeTab, setActiveTab] = useState<"summary" | "edit">("summary");
@@ -50,20 +50,27 @@ export const FarmerProfileModal: React.FC<FarmerProfileModalProps> = ({ isOpen, 
     e.preventDefault();
     updateFarmerProfile(formData);
 
-    // Sync active plot in FarmContext
+    // Sync active plot in FarmContext (updates both fields list and selectedField)
     if (selectedField) {
       const updatedField = {
         ...selectedField,
         cropVariety: formData.sugarcaneVariety,
+        cropStage: formData.cropStage || selectedField.cropStage,
         areaAcres: Number(formData.totalAreaAcres) || selectedField.areaAcres,
         areaHa: Number(formData.totalAreaHa) || selectedField.areaHa,
         soilType: formData.soilType,
         irrigationFrequency: formData.irrigationFrequency,
         plantingDate: formData.plantingDate,
+        currentSoilMoisture: Number(formData.soilMoisture) || selectedField.currentSoilMoisture,
         nitrogen: Number(formData.nitrogen) || selectedField.nitrogen,
         phosphorus: Number(formData.phosphorus) || selectedField.phosphorus,
         potassium: Number(formData.potassium) || selectedField.potassium,
+        predictedYieldQAcre: Number(formData.targetYieldQAcre) || selectedField.predictedYieldQAcre,
+        predictedYieldTonnesHa: formData.targetYieldQAcre
+          ? Number((Number(formData.targetYieldQAcre) * 0.247105).toFixed(1))
+          : selectedField.predictedYieldTonnesHa,
       };
+      updateField(selectedField._id, updatedField);
       setSelectedField(updatedField);
     }
 

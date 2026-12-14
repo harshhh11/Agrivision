@@ -17,6 +17,62 @@ type MapTheme = "boundary" | "ndvi" | "moisture" | "yield";
 // Rural Maharashtra agricultural sugarcane plains (Shirol / Panchganga-Krishna basin)
 const RURAL_MAHARASHTRA_CENTER: [number, number] = [16.7820, 74.5240];
 
+// Realistic irregular multi-vertex cadastral farm parcels spaced across the Shirol / Panchganga plain
+const REALISTIC_CADASTRAL_PARCELS: [number, number][][] = [
+  // Plot 1: River-bend irregular 6-vertex parcel (North-West)
+  [
+    [16.7862, 74.5168],
+    [16.7896, 74.5179],
+    [16.7891, 74.5218],
+    [16.7871, 74.5232],
+    [16.7848, 74.5216],
+    [16.7851, 74.5180],
+  ],
+  // Plot 2: Stepped upland 6-vertex parcel (North-East, separated by canal & village)
+  [
+    [16.7878, 74.5284],
+    [16.7908, 74.5302],
+    [16.7899, 74.5346],
+    [16.7868, 74.5341],
+    [16.7862, 74.5312],
+    [16.7870, 74.5290],
+  ],
+  // Plot 3: Elongated terraced 5-vertex parcel (South-West)
+  [
+    [16.7758, 74.5184],
+    [16.7789, 74.5192],
+    [16.7782, 74.5245],
+    [16.7749, 74.5238],
+    [16.7745, 74.5204],
+  ],
+  // Plot 4: Polygonal corner 5-vertex parcel (South-East)
+  [
+    [16.7764, 74.5292],
+    [16.7798, 74.5308],
+    [16.7791, 74.5356],
+    [16.7755, 74.5348],
+    [16.7750, 74.5314],
+  ],
+];
+
+const getRealisticPolygon = (field: Field, idx: number): [number, number][] => {
+  const basePoly =
+    field.boundaryPolygon && field.boundaryPolygon.length > 4
+      ? (field.boundaryPolygon as [number, number][])
+      : REALISTIC_CADASTRAL_PARCELS[idx % REALISTIC_CADASTRAL_PARCELS.length];
+
+  // Scale polygon proportionally to actual parcel area (baseline 3.0 ha)
+  const areaHa = field.areaHa || (field.areaAcres ? field.areaAcres * 0.404686 : 3.0);
+  const scale = Math.max(0.65, Math.min(1.25, Math.sqrt(areaHa / 3.0)));
+  const cLat = basePoly.reduce((s, p) => s + p[0], 0) / basePoly.length;
+  const cLon = basePoly.reduce((s, p) => s + p[1], 0) / basePoly.length;
+
+  return basePoly.map(([lat, lon]) => [
+    cLat + (lat - cLat) * scale,
+    cLon + (lon - cLon) * scale,
+  ]);
+};
+
 function MapController({ center }: { center: [number, number] }) {
   const map = useMap();
 
@@ -55,7 +111,14 @@ export const DigitalTwinMap: React.FC<DigitalTwinMapProps> = ({
   const [activeLayer, setActiveLayer] = useState<MapTheme>("boundary");
   const { t, formatYield, language } = useI18n();
 
-  const centerCoord = selectedField?.boundaryPolygon?.[0] || RURAL_MAHARASHTRA_CENTER;
+  const selectedIdx = Math.max(
+    0,
+    fields.findIndex((f) => f._id === selectedField?._id)
+  );
+  const centerCoord =
+    selectedField
+      ? getRealisticPolygon(selectedField, selectedIdx)[0]
+      : RURAL_MAHARASHTRA_CENTER;
 
   // Status text helper in selected language
   const getFieldStatusText = (field: Field, index: number) => {
@@ -90,20 +153,20 @@ export const DigitalTwinMap: React.FC<DigitalTwinMapProps> = ({
       return isSelected ? "#B45309" : "#F59E0B";
     }
 
-    // Default Boundary Layer: subtle green for healthy/good, subtle amber for attention
+    // Default Boundary Layer: Heritage Forest & Warm Terracotta
     if (field.riskLevel === "Moderate" || field.riskLevel === "High" || index === 3) {
-      return isSelected ? "#B45309" : "#D97706";
+      return isSelected ? "#9A5620" : "#B86B2B";
     }
-    return isSelected ? "#15803D" : "#16A34A";
+    return isSelected ? "#143326" : "#1B4332";
   };
 
   const getFieldBorderColor = (field: Field, index: number) => {
     const isSelected = selectedField?._id === field._id;
-    if (isSelected) return "#000000";
+    if (isSelected) return "#FFFFFF";
     if (field.riskLevel === "Moderate" || field.riskLevel === "High" || index === 3) {
-      return "#B45309";
+      return "#B86B2B";
     }
-    return "#15803D";
+    return "#1B4332";
   };
 
   return (
@@ -204,7 +267,7 @@ export const DigitalTwinMap: React.FC<DigitalTwinMapProps> = ({
             return (
               <Polygon
                 key={field._id || `field-${idx}`}
-                positions={field.boundaryPolygon as any}
+                positions={getRealisticPolygon(field, idx) as any}
                 pathOptions={{
                   color: borderColor,
                   weight: isSelected ? 3.0 : 1.8,
