@@ -565,7 +565,7 @@ export const DigitalTwin3D: React.FC<DigitalTwin3DProps> = ({
     >
       {/* Top-Left 3D Layer Switcher */}
       <div className="absolute top-3 left-3 md:top-4 md:left-4 z-20 flex flex-wrap items-center gap-1 bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-[#E4E4DF] shadow-brand-sm text-xs">
-        <div className="flex items-center gap-1.5 pr-2 mr-1 border-r border-[#E4E4DF] text-[#575753]">
+        <div className="hidden sm:flex items-center gap-1.5 pr-2 mr-1 border-r border-[#E4E4DF] text-[#575753]">
           <Layers className="w-3.5 h-3.5 text-[#1B4332]" />
           <span className="font-mono text-[10px] uppercase tracking-wider">
             3D Layer
@@ -599,7 +599,7 @@ export const DigitalTwin3D: React.FC<DigitalTwin3DProps> = ({
       </div>
 
       {/* Top-Right Orbit & Zoom Controls */}
-      <div className="absolute top-3 right-3 md:top-4 md:right-4 z-20 flex items-center gap-1 bg-white/95 backdrop-blur-md p-1 rounded-full border border-[#E4E4DF] shadow-brand-sm">
+      <div className="absolute top-14 right-3 sm:top-3 md:top-4 md:right-4 z-20 flex items-center gap-1 bg-white/95 backdrop-blur-md p-1 rounded-full border border-[#E4E4DF] shadow-brand-sm">
         <button
           onClick={() => setZoom((z) => Math.min(1.6, z + 0.14))}
           className="w-7 h-7 rounded-full flex items-center justify-center text-[#575753] hover:text-[#111111] hover:bg-[#F3F3F0]"
