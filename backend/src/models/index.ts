@@ -227,7 +227,7 @@ const NativeFarmIntervention = mongoose.model("FarmIntervention", FarmInterventi
 let idCounter = 1;
 function generateHexId(): string {
   const timestamp = Math.floor(Date.now() / 1000).toString(16).padStart(8, '0');
-  const counter = (idCounter++).toString(16).padStart(6, '0');
+  const counter = (idCounter++).toString(16).padStart(8, '0');
   return `${timestamp}a1b2c3d4${counter}`.slice(0, 24);
 }
 

@@ -141,7 +141,7 @@ export async function explainFieldPrediction(req: AuthRequest, res: Response) {
   try {
     const { fieldId } = req.params;
     let targetField = null;
-    if (fieldId && fieldId !== "default" && fieldId.match(/^[0-9a-fA-F]{24}$/)) {
+    if (fieldId && fieldId !== "default" && fieldId.match(/^[0-9a-fA-F]{16,24}$/)) {
       targetField = await Field.findById(fieldId);
     }
     if (!targetField) {
