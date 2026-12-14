@@ -7,7 +7,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from "recha
 
 export const HarvestOptimizationSection: React.FC = () => {
   const { farm, fields, selectedField, setSelectedField } = useFarm();
-  const { unit } = useI18n();
+  const { unit, t } = useI18n();
   const activePlot = selectedField || fields[0] || null;
 
   const [harvestData, setHarvestData] = useState<any>(null);
@@ -100,7 +100,7 @@ export const HarvestOptimizationSection: React.FC = () => {
             <span>SMART SUGARCANE HARVEST OPTIMIZATION</span>
           </div>
           <h2 className="font-serif text-2xl text-[#111111]">
-            Maturity Readiness, Harvest Window & Production
+            {t("harvTitle")}
           </h2>
         </div>
 
@@ -108,7 +108,7 @@ export const HarvestOptimizationSection: React.FC = () => {
           onClick={() => setShowRecordForm(!showRecordForm)}
           className="h-9 px-4 rounded-full bg-[#111111] hover:bg-[#1C3D2E] text-white text-xs font-medium transition-colors self-start sm:self-center"
         >
-          {showRecordForm ? "Close Form" : "+ Record Actual Harvest"}
+          {showRecordForm ? "×" : t("harvRecordBtn")}
         </button>
       </div>
 
@@ -196,7 +196,7 @@ export const HarvestOptimizationSection: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF]">
               <span className="text-[10px] font-mono uppercase text-[#8C8C86] block mb-1">
-                {activeAssessment.fieldCode} · Crop Age & Maturity
+                {activeAssessment.fieldCode} · {t("harvCropAge")}
               </span>
               <div className="text-xl font-mono font-semibold text-[#111111]">
                 {activeAssessment.cropAgeMonths ?? "—"} months
@@ -212,7 +212,7 @@ export const HarvestOptimizationSection: React.FC = () => {
 
             <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF]">
               <span className="text-[10px] font-mono uppercase text-[#8C8C86] block mb-1">
-                Recommended Harvest Window
+                {t("harvWindow")}
               </span>
               <div className="text-sm font-mono font-semibold text-[#111111] flex items-center gap-1.5 mt-1">
                 <Calendar className="w-3.5 h-3.5 text-[#1C3D2E]" />
@@ -230,7 +230,7 @@ export const HarvestOptimizationSection: React.FC = () => {
 
             <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF]">
               <span className="text-[10px] font-mono uppercase text-[#8C8C86] block mb-1">
-                Expected Production ({activeAssessment.areaAcres} ac)
+                {t("harvExpectedProd")} ({activeAssessment.areaAcres} ac)
               </span>
               <div className="text-xl font-mono font-semibold text-[#1C3D2E] tabular-nums">
                 {unit === "tonnes_ha"
@@ -248,7 +248,7 @@ export const HarvestOptimizationSection: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="border border-[#E4E4DF] rounded-xl overflow-hidden">
               <div className="px-4 py-3 bg-[#F8F8F6] border-b border-[#E4E4DF] text-[11px] font-mono uppercase tracking-[0.09em] text-[#575753]">
-                Harvest Prioritization Order
+                {t("harvPriorityOrder")}
               </div>
               <div className="divide-y divide-[#F0F0EC]">
                 {prioritized.map((p, idx) => (

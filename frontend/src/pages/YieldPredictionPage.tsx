@@ -143,7 +143,7 @@ export const YieldPredictionPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 pt-5 border-t border-[#F0F0EC]">
           <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF]">
             <span className="text-[10px] font-mono uppercase tracking-[0.1em] text-[#8C8C86] block mb-1">
-              90% CV Conformal Prediction Interval
+              {t("predIntervalTitle")}
             </span>
             <div className="text-base font-mono font-semibold text-[#111111] tabular-nums">
               {unit === "tonnes_ha"
@@ -157,7 +157,7 @@ export const YieldPredictionPage: React.FC = () => {
 
           <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF]">
             <span className="text-[10px] font-mono uppercase tracking-[0.1em] text-[#8C8C86] block mb-1">
-              Regional Benchmark (3,500 Indian Farms)
+              {t("predBenchmarkTitle")}
             </span>
             <div className="text-base font-mono font-semibold text-[#1C3D2E] tabular-nums">
               {benchmarkDeltaQ >= 0 ? "+" : ""}

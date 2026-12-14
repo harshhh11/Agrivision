@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useFarm } from "../context/FarmContext";
+import { useI18n } from "../i18n";
 import { api } from "../services/api";
 import { Satellite, AlertCircle, CheckCircle2, Info, Calendar } from "lucide-react";
 
 export const SatelliteStressSection: React.FC = () => {
   const { farm, fields, selectedField, setSelectedField, refreshFarmData } = useFarm();
+  const { t } = useI18n();
   const activePlot = selectedField || fields[0] || null;
 
   const [satData, setSatData] = useState<any>(null);
@@ -78,7 +80,7 @@ export const SatelliteStressSection: React.FC = () => {
             <span>SENTINEL-2 MULTISPECTRAL · 10M RESOLUTION</span>
           </div>
           <h2 className="font-serif text-2xl text-[#111111]">
-            Satellite-Based Crop Stress Detection
+            {t("satTitle")}
           </h2>
         </div>
 
@@ -86,7 +88,7 @@ export const SatelliteStressSection: React.FC = () => {
           onClick={() => setShowIngest(!showIngest)}
           className="h-9 px-4 rounded-full bg-[#111111] hover:bg-[#1C3D2E] text-white text-xs font-medium transition-colors self-start sm:self-center"
         >
-          {showIngest ? "Close Band Input" : "+ Compute NDVI (B8/B4)"}
+          {showIngest ? "×" : t("satComputeBtn")}
         </button>
       </div>
 
@@ -226,12 +228,12 @@ export const SatelliteStressSection: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF]">
               <span className="text-[10px] font-mono uppercase text-[#8C8C86] block mb-1">
-                {activePlot?.code} · NDVI Statistics
+                {activePlot?.code} · {t("satNdviStats")}
               </span>
               <div className="text-2xl font-mono font-semibold text-[#111111]">
                 {stress?.currentNdvi !== null && stress?.currentNdvi !== undefined
                   ? `Mean ${stress.currentNdvi}`
-                  : "Unavailable"}
+                  : t("satUnavailable")}
               </div>
               <p className="text-[11px] font-mono text-[#575753] mt-1">
                 {latestObs && latestObs.minNdvi !== null
@@ -242,7 +244,7 @@ export const SatelliteStressSection: React.FC = () => {
 
             <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF]">
               <span className="text-[10px] font-mono uppercase text-[#8C8C86] block mb-1">
-                Temporal NDVI Change
+                {t("satTemporalChange")}
               </span>
               <div className="text-2xl font-mono font-semibold text-[#111111]">
                 {stress?.absoluteChange !== null && stress?.absoluteChange !== undefined
@@ -258,7 +260,7 @@ export const SatelliteStressSection: React.FC = () => {
 
             <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF]">
               <span className="text-[10px] font-mono uppercase text-[#8C8C86] block mb-1">
-                Parcel Stress Assessment
+                {t("satStressAssessment")}
               </span>
               <div className="flex items-center gap-2 mt-0.5">
                 {stress?.stressLevel === "None" ? (
@@ -290,7 +292,7 @@ export const SatelliteStressSection: React.FC = () => {
           {/* Real Sentinel-2 L2A STAC Acquisitions */}
           <div>
             <h3 className="text-xs font-mono uppercase tracking-[0.09em] text-[#575753] mb-3">
-              Recent Sentinel-2 L2A Acquisitions Over Farm ({satData?.coordinates?.latitude?.toFixed(3)}, {satData?.coordinates?.longitude?.toFixed(3)})
+              {t("satRecentScenes")} ({satData?.coordinates?.latitude?.toFixed(3)}, {satData?.coordinates?.longitude?.toFixed(3)})
             </h3>
             {scenes.length === 0 ? (
               <div className="p-4 rounded-xl bg-[#F8F8F6] border border-[#E4E4DF] text-xs text-[#575753]">

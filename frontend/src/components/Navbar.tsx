@@ -48,7 +48,7 @@ export const Navbar: React.FC = () => {
         location.pathname === "/farm",
     },
     {
-      name: language === "en" ? "Crop & Satellite" : t("navMyCrop"),
+      name: t("navCropSatellite"),
       path: "/crop-health",
       isActive:
         location.pathname === "/crop-health" ||
@@ -57,7 +57,7 @@ export const Navbar: React.FC = () => {
         location.pathname === "/insights",
     },
     {
-      name: language === "en" ? "Yield & Harvest" : t("cardExpectedCrop"),
+      name: t("navYieldHarvest"),
       path: "/predictions",
       isActive: location.pathname === "/predictions",
     },

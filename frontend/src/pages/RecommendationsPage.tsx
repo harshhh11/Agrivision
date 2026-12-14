@@ -366,7 +366,7 @@ export const RecommendationsPage: React.FC = () => {
                         className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#111111] hover:bg-[#1C3D2E] text-white px-4 py-2 rounded-full transition-colors"
                       >
                         <PlusCircle className="w-3.5 h-3.5" />
-                        <span>{isTracking ? "Cancel" : "Log Farmer Action"}</span>
+                        <span>{isTracking ? "×" : t("recLogAction")}</span>
                       </button>
                     )}
                   </div>
@@ -464,7 +464,7 @@ export const RecommendationsPage: React.FC = () => {
               CLOSED-LOOP FARM INTELLIGENCE
             </span>
             <h2 className="font-serif text-2xl text-[#111111]">
-              Tracked Interventions & Measured Outcomes
+              {t("recTrackedTitle")}
             </h2>
           </div>
           <Link
@@ -566,7 +566,7 @@ export const RecommendationsPage: React.FC = () => {
                       onClick={() => setObsInterventionId(isRecordingObs ? null : item._id)}
                       className="text-xs font-semibold text-[#1B4332] hover:underline"
                     >
-                      {isRecordingObs ? "Close Observation Form" : "+ Record Post-Intervention Observation"}
+                      {isRecordingObs ? "×" : t("recRecordObs")}
                     </button>
                   </div>
 
