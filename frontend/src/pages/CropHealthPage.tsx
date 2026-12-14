@@ -84,8 +84,7 @@ export const CropHealthPage: React.FC = () => {
             {t("stageGrandGrowth").split("(")[0]}
           </div>
           <p className="text-xs text-[#575753] mt-2 leading-relaxed">
-            {activePlot?.cropDurationMonths || 14} {t("optDuration")} (
-            {activePlot?.cropVariety})
+            {activePlot?.cropDurationMonths || 14} months · {activePlot?.cropVariety}
           </p>
           <span className="text-[11px] text-[#8C8C86] mt-4 block">
             {t("stageGrowthDesc")}
