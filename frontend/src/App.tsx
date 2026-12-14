@@ -62,7 +62,7 @@ const AppShell: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col text-black font-sans selection:bg-black selection:text-white bg-[#F8F9FA]">
       <Navbar />
-      <main className="flex-1 min-h-[calc(100vh-65px)]">
+      <main className="flex-1 min-h-[calc(100vh-65px)] overflow-x-hidden pb-20 sm:pb-0">
         <Routes>
           <Route
             path="/farm"

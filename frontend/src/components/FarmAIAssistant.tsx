@@ -243,18 +243,22 @@ export const FarmAIAssistant: React.FC = () => {
       {/* ========================================================= */}
       {/* FLOATING ACTION BUTTON (ALWAYS VISIBLE AT BOTTOM RIGHT)     */}
       {/* ========================================================= */}
-      <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end">
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] flex flex-col items-end">
         {!isOpen && (
           <button
             onClick={() => setIsOpen(true)}
-            className="group relative flex items-center gap-3 bg-[#111111] hover:bg-[#1F1F1F] text-white pl-3.5 pr-4 py-2.5 rounded-full shadow-[0_14px_34px_-10px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-white/15"
+            className="group relative flex items-center gap-2 sm:gap-3 bg-[#111111] hover:bg-[#1F1F1F] text-white px-3 py-2.5 sm:pl-3.5 sm:pr-4 rounded-full shadow-[0_14px_34px_-10px_rgba(0,0,0,0.45)] transition-all duration-200 hover:-translate-y-0.5 active:scale-95 border border-white/15"
             aria-label="Open Farm AI Voice Assistant"
           >
             <span className="relative flex h-2.5 w-2.5">
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
             </span>
 
-            <div className="flex items-center gap-2.5">
+            <span className="sm:hidden text-xs font-semibold tracking-tight">
+              {language === "mr" ? "AI" : "AI"}
+            </span>
+
+            <div className="hidden sm:flex items-center gap-2.5">
               <div className="text-left">
                 <span className="text-xs font-semibold tracking-tight block leading-tight">
                   {language === "mr" ? "कृषी सहाय्यक" : "Farm Assistant"}
@@ -265,7 +269,7 @@ export const FarmAIAssistant: React.FC = () => {
               </div>
             </div>
 
-            <div className="w-7 h-7 rounded-full bg-white/10 group-hover:bg-white/15 flex items-center justify-center text-emerald-400 ml-0.5 transition-colors">
+            <div className="w-7 h-7 rounded-full bg-white/10 group-hover:bg-white/15 flex items-center justify-center text-emerald-400 sm:ml-0.5 transition-colors">
               <Mic className="w-3.5 h-3.5" />
             </div>
           </button>
@@ -275,7 +279,7 @@ export const FarmAIAssistant: React.FC = () => {
         {/* EXPANDED CHAT MODAL                                      */}
         {/* ========================================================= */}
         {isOpen && (
-          <div className="w-[92vw] sm:w-[410px] h-[580px] max-h-[85vh] bg-white rounded-3xl shadow-2xl border border-[#E5E5E5] flex flex-col overflow-hidden animate-fade-in font-sans">
+          <div className="w-[calc(100vw-24px)] sm:w-[410px] h-[76vh] sm:h-[580px] max-h-[85vh] bg-white rounded-3xl shadow-2xl border border-[#E5E5E5] flex flex-col overflow-hidden animate-fade-in font-sans">
             
             {/* Modal Header */}
             <div className="bg-black text-white p-4 flex items-center justify-between border-b border-white/10 shrink-0">

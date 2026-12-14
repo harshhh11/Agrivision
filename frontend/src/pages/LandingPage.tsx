@@ -22,6 +22,8 @@ import {
   Satellite,
   Cpu,
   Languages,
+  Menu,
+  X,
 } from "lucide-react";
 
 export const LandingPage: React.FC = () => {
@@ -29,6 +31,7 @@ export const LandingPage: React.FC = () => {
   const { farmerProfile } = useAuth();
   const { formatYield, language, setLanguage, unit, setUnit, t } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const activeField = selectedField || fields[0];
   const formattedYield = activeField
@@ -74,17 +77,17 @@ export const LandingPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen w-full bg-[#FFFFFF] text-[#0A0F0D] font-sans selection:bg-[#0B120E] selection:text-white flex flex-col">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#FFFFFF] text-[#0A0F0D] font-sans selection:bg-[#0B120E] selection:text-white flex flex-col">
       {/* ==================================================
           STICKY GLASSMORPHIC BRAND HEADER
           ================================================== */}
-      <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-xl border-b border-black/[0.06]">
-        <div className="max-w-7xl mx-auto px-5 md:px-10 h-16 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-50 w-full bg-white/85 backdrop-blur-xl border-b border-black/[0.06]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-10 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="group flex items-center shrink-0">
             <BrandLogo variant="dark" size="sm" />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 bg-[#F3F3F0] p-1 rounded-full border border-[#E6E6E1]/80">
+          <nav className="hidden lg:flex items-center gap-1 bg-[#F3F3F0] p-1 rounded-full border border-[#E6E6E1]/80">
             {navLinks.map((item) => (
               <Link
                 key={item.path}
@@ -100,7 +103,7 @@ export const LandingPage: React.FC = () => {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             {/* Unit Toggle */}
             <div className="hidden sm:flex items-center bg-[#F3F3F0] rounded-full p-0.5 border border-[#E6E6E1] text-[11px] font-medium h-9">
               <button
@@ -175,7 +178,91 @@ export const LandingPage: React.FC = () => {
               <ArrowUpRight className="w-3.5 h-3.5 opacity-80" />
             </Link>
           </div>
+
+          {/* Mobile / Tablet Compact Header Actions */}
+          <div className="flex lg:hidden items-center gap-2 shrink-0">
+            <Link
+              to="/farm"
+              className="h-9 rounded-full px-3.5 text-xs font-medium bg-[#0B120E] hover:bg-[#1B4332] text-white transition-all inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <span>{farmerProfile?.isProfileComplete ? "My Farm" : "Demo Farm"}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 opacity-80" />
+            </Link>
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="w-9 h-9 rounded-full border border-[#E6E6E1] bg-white flex items-center justify-center text-[#0A0F0D] hover:bg-[#F3F3F0] transition-colors"
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile Dropdown Drawer */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-white border-t border-[#E6E6E1] px-5 py-4 space-y-4 shadow-brand-lg max-h-[80vh] overflow-y-auto">
+            <nav className="flex flex-col space-y-1.5">
+              {navLinks.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`text-sm py-2.5 px-4 rounded-xl transition-colors ${
+                    item.isActive
+                      ? "bg-[#0B120E] text-white font-medium"
+                      : "text-[#4A4E4A] bg-[#F7F7F5] hover:bg-[#EFEFEA]"
+                  }`}
+                >
+                  {item.name}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#E6E6E1]">
+              <Link
+                to={farmerProfile?.isProfileComplete ? "/profile" : "/login"}
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-xs font-semibold text-[#1B4332] px-3 py-2 rounded-full bg-[#F3F3F0]"
+              >
+                {farmerProfile?.isProfileComplete ? "My Profile" : "Login / Demo"}
+              </Link>
+
+              <div className="flex items-center bg-[#F3F3F0] rounded-full p-0.5 border border-[#E6E6E1] text-[11px] font-medium">
+                <button
+                  onClick={() => setUnit("tonnes_ha")}
+                  className={`px-2.5 py-1 rounded-full ${unit === "tonnes_ha" ? "bg-white text-[#0A0F0D] font-semibold shadow-brand-sm" : "text-[#646864]"}`}
+                >
+                  t/ha
+                </button>
+                <button
+                  onClick={() => setUnit("quintals_acre")}
+                  className={`px-2.5 py-1 rounded-full ${unit === "quintals_acre" ? "bg-white text-[#0A0F0D] font-semibold shadow-brand-sm" : "text-[#646864]"}`}
+                >
+                  Q/acre
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E6E6E1]">
+              {languageList.map((lang) => (
+                <button
+                  key={lang.code}
+                  onClick={() => {
+                    setLanguage(lang.code);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-xs ${
+                    language === lang.code
+                      ? "bg-[#0B120E] text-white font-medium"
+                      : "text-[#646864] bg-[#F3F3F0]"
+                  }`}
+                >
+                  {lang.nativeName}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* ==================================================
@@ -217,7 +304,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <h1
-              className="font-serif text-5xl sm:text-7xl md:text-8xl lg:text-[98px] font-normal text-[#0A0F0D] animate-fade-rise select-none"
+              className="font-serif text-[42px] sm:text-7xl md:text-8xl lg:text-[98px] font-normal text-[#0A0F0D] animate-fade-rise select-none"
               style={{ lineHeight: 0.94, letterSpacing: "-0.03em" }}
             >
               See your <span className="font-serif italic text-[#4A524C]">farm,</span>
