@@ -57,6 +57,11 @@ export const Navbar: React.FC = () => {
         location.pathname === "/insights",
     },
     {
+      name: t("cardExpectedCrop"),
+      path: "/predictions",
+      isActive: location.pathname === "/predictions",
+    },
+    {
       name: t("navWhatIf"),
       path: "/simulation",
       isActive:
