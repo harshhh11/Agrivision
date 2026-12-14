@@ -86,6 +86,10 @@ export const DigitalTwin3D: React.FC<DigitalTwin3DProps> = ({
   const isDragging = useRef(false);
   const dragMoved = useRef(false);
   const lastMouse = useRef({ x: 0, y: 0 });
+  const activePointers = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const lastPinchDist = useRef<number | null>(null);
+  const velocity = useRef({ vx: 0, vy: 0 });
+  const inertiaRaf = useRef<number | null>(null);
   const hitPolygons = useRef<{ idx: number; pts: { x: number; y: number }[] }[]>(
     []
   );
@@ -511,12 +515,48 @@ export const DigitalTwin3D: React.FC<DigitalTwin3DProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    isDragging.current = true;
-    dragMoved.current = false;
-    lastMouse.current = { x: e.clientX, y: e.clientY };
+    if (inertiaRaf.current !== null) {
+      cancelAnimationFrame(inertiaRaf.current);
+      inertiaRaf.current = null;
+    }
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if capture is unsupported
+    }
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.current.size === 1) {
+      isDragging.current = true;
+      dragMoved.current = false;
+      lastMouse.current = { x: e.clientX, y: e.clientY };
+      velocity.current = { vx: 0, vy: 0 };
+      lastPinchDist.current = null;
+    } else if (activePointers.current.size === 2) {
+      isDragging.current = false;
+      dragMoved.current = true;
+      const pts = Array.from(activePointers.current.values());
+      lastPinchDist.current = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointers.current.has(e.pointerId)) {
+      activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Two-finger pinch-to-zoom on mobile
+    if (activePointers.current.size === 2) {
+      const pts = Array.from(activePointers.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (lastPinchDist.current !== null) {
+        const delta = dist - lastPinchDist.current;
+        setZoom((z) => Math.max(0.7, Math.min(1.8, z + delta * 0.004)));
+      }
+      lastPinchDist.current = dist;
+      return;
+    }
+
     const rect = e.currentTarget.getBoundingClientRect();
     const lx = e.clientX - rect.left;
     const ly = e.clientY - rect.top;
@@ -524,9 +564,12 @@ export const DigitalTwin3D: React.FC<DigitalTwin3DProps> = ({
     if (isDragging.current) {
       const dx = e.clientX - lastMouse.current.x;
       const dy = e.clientY - lastMouse.current.y;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved.current = true;
-      setYaw((prev) => prev + dx * 0.007);
-      setPitch((prev) => Math.max(0.24, Math.min(1.12, prev + dy * 0.005)));
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved.current = true;
+      const sens = e.pointerType === "touch" ? 0.0095 : 0.007;
+      const pitchSens = e.pointerType === "touch" ? 0.0065 : 0.005;
+      setYaw((prev) => prev + dx * sens);
+      setPitch((prev) => Math.max(0.18, Math.min(1.22, prev + dy * pitchSens)));
+      velocity.current = { vx: dx * sens, vy: dy * pitchSens };
       lastMouse.current = { x: e.clientX, y: e.clientY };
       return;
     }
@@ -542,7 +585,38 @@ export const DigitalTwin3D: React.FC<DigitalTwin3DProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
+    activePointers.current.delete(e.pointerId);
+    if (activePointers.current.size < 2) {
+      lastPinchDist.current = null;
+    }
+
+    const wasDragging = isDragging.current;
     isDragging.current = false;
+
+    if (wasDragging && dragMoved.current) {
+      // Smooth inertial glide after touch/drag release
+      const stepInertia = () => {
+        velocity.current.vx *= 0.91;
+        velocity.current.vy *= 0.91;
+        if (Math.abs(velocity.current.vx) > 0.0004 || Math.abs(velocity.current.vy) > 0.0004) {
+          setYaw((prev) => prev + velocity.current.vx);
+          setPitch((prev) => Math.max(0.18, Math.min(1.22, prev + velocity.current.vy)));
+          inertiaRaf.current = requestAnimationFrame(stepInertia);
+        } else {
+          inertiaRaf.current = null;
+        }
+      };
+      inertiaRaf.current = requestAnimationFrame(stepInertia);
+      return;
+    }
+
     if (dragMoved.current) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
@@ -633,11 +707,11 @@ export const DigitalTwin3D: React.FC<DigitalTwin3DProps> = ({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onPointerLeave={() => {
-          isDragging.current = false;
           setHoveredIdx(null);
         }}
-        className={`w-full h-full block ${
+        className={`w-full h-full block touch-none ${
           hoveredIdx !== null
             ? "cursor-pointer"
             : "cursor-grab active:cursor-grabbing"
@@ -659,26 +733,29 @@ export const DigitalTwin3D: React.FC<DigitalTwin3DProps> = ({
           field.areaAcres || (field.areaHa ? field.areaHa * 2.47105 : 5)
         ).toFixed(1)} ac`;
 
+        const containerW = containerRef.current?.clientWidth || 800;
+        const clampedX = Math.max(76, Math.min(containerW - 76, x));
+
         return (
           <button
             key={field._id}
             onClick={() => onSelectField && onSelectField(field)}
-            style={{ left: `${x}px`, top: `${y}px` }}
-            className={`absolute -translate-x-1/2 -translate-y-full z-10 px-2.5 py-1 rounded-full border text-left transition-transform duration-150 shadow-brand-sm ${
+            style={{ left: `${clampedX}px`, top: `${y}px` }}
+            className={`absolute -translate-x-1/2 -translate-y-full z-10 px-2 sm:px-2.5 py-1 rounded-full border text-left transition-transform duration-150 shadow-brand-sm ${
               isSelected
                 ? "bg-[#111111] text-white border-[#111111] scale-105"
                 : "bg-white/95 text-[#111111] border-[#E4E4DF] hover:scale-105"
             }`}
           >
-            <div className="flex items-center gap-1.5 text-[10px] font-mono whitespace-nowrap">
+            <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] font-mono whitespace-nowrap">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   isAttention ? "bg-[#B86B2B]" : "bg-[#1B4332]"
                 }`}
               />
               <span className="font-semibold">{field.code}</span>
-              <span className="opacity-50">·</span>
-              <span className="opacity-80">{areaText}</span>
+              <span className="hidden sm:inline opacity-50">·</span>
+              <span className="hidden sm:inline opacity-80">{areaText}</span>
               <span className="opacity-50">·</span>
               <span className="font-semibold">{yFmt.primary}</span>
             </div>

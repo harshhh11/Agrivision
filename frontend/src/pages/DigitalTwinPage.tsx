@@ -97,6 +97,7 @@ export const DigitalTwinPage: React.FC = () => {
               selectedField={selectedField}
               onSelectField={(f) => {
                 setSelectedField(f);
+                setActiveInspectorField(f);
               }}
             />
           ) : (
@@ -105,6 +106,7 @@ export const DigitalTwinPage: React.FC = () => {
               selectedField={selectedField}
               onSelectField={(f) => {
                 setSelectedField(f);
+                setActiveInspectorField(f);
               }}
               showLayerSelector={true}
             />
@@ -124,7 +126,10 @@ export const DigitalTwinPage: React.FC = () => {
                 return (
                   <button
                     key={f._id}
-                    onClick={() => setSelectedField(f)}
+                    onClick={() => {
+                      setSelectedField(f);
+                      setActiveInspectorField(f);
+                    }}
                     className={`flex-1 py-1.5 rounded-lg text-[11px] font-mono font-semibold transition-colors ${
                       isSel
                         ? "bg-white text-[#111111] shadow-brand-sm"

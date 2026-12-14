@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth, FarmerProfile } from "../context/AuthContext";
 import { useFarm } from "../context/FarmContext";
+import { INDIAN_STATES, getDistrictsForState, getTalukasForDistrict } from "../data/indiaLocations";
 import {
   ArrowRight, ArrowLeft, Lock, Mail, User, Phone, MapPin,
   Sprout, Droplets, Layers, CheckCircle2, Sliders, ShieldCheck
@@ -221,30 +222,49 @@ export const RegisterPage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <span className="text-[10px] text-neutral-500 block mb-1">State</span>
-                  <input
-                    type="text"
+                  <select
                     value={state}
-                    onChange={(e) => setState(e.target.value)}
+                    onChange={(e) => {
+                      const nextState = e.target.value;
+                      const nextDist = getDistrictsForState(nextState)[0] || "";
+                      setState(nextState);
+                      setDistrict(nextDist);
+                      setTaluka(getTalukasForDistrict(nextState, nextDist)[0] || "");
+                    }}
                     className="w-full bg-white border border-neutral-300 rounded-xl px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black"
-                  />
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <span className="text-[10px] text-neutral-500 block mb-1">District</span>
-                  <input
-                    type="text"
+                  <select
                     value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
+                    onChange={(e) => {
+                      const nextDist = e.target.value;
+                      setDistrict(nextDist);
+                      setTaluka(getTalukasForDistrict(state, nextDist)[0] || "");
+                    }}
                     className="w-full bg-white border border-neutral-300 rounded-xl px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black"
-                  />
+                  >
+                    {getDistrictsForState(state).map((dist) => (
+                      <option key={dist} value={dist}>{dist}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <span className="text-[10px] text-neutral-500 block mb-1">Taluka</span>
-                  <input
-                    type="text"
+                  <select
                     value={taluka}
                     onChange={(e) => setTaluka(e.target.value)}
                     className="w-full bg-white border border-neutral-300 rounded-xl px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black"
-                  />
+                  >
+                    {getTalukasForDistrict(state, district).map((tk) => (
+                      <option key={tk} value={tk}>{tk}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <span className="text-[10px] text-neutral-500 block mb-1">Village</span>

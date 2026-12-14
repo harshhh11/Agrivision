@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth, FarmerProfile } from "../context/AuthContext";
 import { useFarm } from "../context/FarmContext";
 import { useI18n } from "../i18n";
+import { INDIAN_STATES, getDistrictsForState, getTalukasForDistrict } from "../data/indiaLocations";
 import {
   X, User, MapPin, Phone, Mail, Sprout, Layers, Droplets,
   Calendar, Award, CheckCircle2, Sliders, ShieldCheck,
@@ -323,28 +324,66 @@ export const FarmerProfileModal: React.FC<FarmerProfileModalProps> = ({ isOpen, 
               </div>
 
               {/* Location Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-neutral-700 mb-1">
                     {t("state")}
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.state}
-                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                    className="w-full text-xs bg-white border border-neutral-300 rounded-xl px-3.5 py-2.5 text-black focus:outline-none focus:ring-2 focus:ring-black"
-                  />
+                    onChange={(e) => {
+                      const nextState = e.target.value;
+                      const nextDist = getDistrictsForState(nextState)[0] || "";
+                      const nextTaluka = getTalukasForDistrict(nextState, nextDist)[0] || "";
+                      setFormData({ ...formData, state: nextState, district: nextDist, taluka: nextTaluka });
+                    }}
+                    className="w-full text-xs bg-white border border-neutral-300 rounded-xl px-3 py-2.5 text-black focus:outline-none focus:ring-2 focus:ring-black"
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                    {formData.state && !INDIAN_STATES.includes(formData.state) && (
+                      <option value={formData.state}>{formData.state}</option>
+                    )}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-neutral-700 mb-1">
                     {t("district")}
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.district}
-                    onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                    className="w-full text-xs bg-white border border-neutral-300 rounded-xl px-3.5 py-2.5 text-black focus:outline-none focus:ring-2 focus:ring-black"
-                  />
+                    onChange={(e) => {
+                      const nextDist = e.target.value;
+                      const nextTaluka = getTalukasForDistrict(formData.state, nextDist)[0] || "";
+                      setFormData({ ...formData, district: nextDist, taluka: nextTaluka });
+                    }}
+                    className="w-full text-xs bg-white border border-neutral-300 rounded-xl px-3 py-2.5 text-black focus:outline-none focus:ring-2 focus:ring-black"
+                  >
+                    {getDistrictsForState(formData.state).map((dist) => (
+                      <option key={dist} value={dist}>{dist}</option>
+                    ))}
+                    {formData.district && !getDistrictsForState(formData.state).includes(formData.district) && (
+                      <option value={formData.district}>{formData.district}</option>
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    Taluka
+                  </label>
+                  <select
+                    value={formData.taluka || getTalukasForDistrict(formData.state, formData.district)[0]}
+                    onChange={(e) => setFormData({ ...formData, taluka: e.target.value })}
+                    className="w-full text-xs bg-white border border-neutral-300 rounded-xl px-3 py-2.5 text-black focus:outline-none focus:ring-2 focus:ring-black"
+                  >
+                    {getTalukasForDistrict(formData.state, formData.district).map((tk) => (
+                      <option key={tk} value={tk}>{tk}</option>
+                    ))}
+                    {formData.taluka && !getTalukasForDistrict(formData.state, formData.district).includes(formData.taluka) && (
+                      <option value={formData.taluka}>{formData.taluka}</option>
+                    )}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-neutral-700 mb-1">
@@ -354,7 +393,7 @@ export const FarmerProfileModal: React.FC<FarmerProfileModalProps> = ({ isOpen, 
                     type="text"
                     value={formData.village}
                     onChange={(e) => setFormData({ ...formData, village: e.target.value })}
-                    className="w-full text-xs bg-white border border-neutral-300 rounded-xl px-3.5 py-2.5 text-black focus:outline-none focus:ring-2 focus:ring-black"
+                    className="w-full text-xs bg-white border border-neutral-300 rounded-xl px-3 py-2.5 text-black focus:outline-none focus:ring-2 focus:ring-black"
                   />
                 </div>
               </div>

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth, FarmerProfile } from "../context/AuthContext";
 import { useFarm } from "../context/FarmContext";
 import { useI18n } from "../i18n";
+import { INDIAN_STATES, getDistrictsForState, getTalukasForDistrict } from "../data/indiaLocations";
 import {
   User, MapPin, Phone, Mail, Sprout, Layers, Droplets,
   Calendar, CheckCircle2, Sliders, ShieldCheck,
@@ -250,14 +251,46 @@ export const ProfilePage: React.FC = () => {
               </div>
 
               <div>
+                <label className="block text-[#6F6F6F] mb-1 font-medium">Taluka</label>
+                {isEditing ? (
+                  <select
+                    value={formData.taluka || getTalukasForDistrict(formData.state, formData.district)[0]}
+                    onChange={(e) => setFormData({ ...formData, taluka: e.target.value })}
+                    className="w-full bg-[#FAFAFA] border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs text-black"
+                  >
+                    {getTalukasForDistrict(formData.state, formData.district).map((tk) => (
+                      <option key={tk} value={tk}>{tk}</option>
+                    ))}
+                    {formData.taluka && !getTalukasForDistrict(formData.state, formData.district).includes(formData.taluka) && (
+                      <option value={formData.taluka}>{formData.taluka}</option>
+                    )}
+                  </select>
+                ) : (
+                  <div className="font-medium text-black bg-[#FAFAFA] px-3.5 py-2.5 rounded-xl border border-transparent">
+                    {formData.taluka || "Karveer"}
+                  </div>
+                )}
+              </div>
+
+              <div>
                 <label className="block text-[#6F6F6F] mb-1 font-medium">District</label>
                 {isEditing ? (
-                  <input
-                    type="text"
+                  <select
                     value={formData.district}
-                    onChange={(e) => setFormData({ ...formData, district: e.target.value })}
+                    onChange={(e) => {
+                      const nextDist = e.target.value;
+                      const nextTalukas = getTalukasForDistrict(formData.state, nextDist);
+                      setFormData({ ...formData, district: nextDist, taluka: nextTalukas[0] || "" });
+                    }}
                     className="w-full bg-[#FAFAFA] border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs text-black"
-                  />
+                  >
+                    {getDistrictsForState(formData.state).map((dist) => (
+                      <option key={dist} value={dist}>{dist}</option>
+                    ))}
+                    {formData.district && !getDistrictsForState(formData.state).includes(formData.district) && (
+                      <option value={formData.district}>{formData.district}</option>
+                    )}
+                  </select>
                 ) : (
                   <div className="font-medium text-black bg-[#FAFAFA] px-3.5 py-2.5 rounded-xl border border-transparent">
                     {formData.district}
@@ -268,12 +301,24 @@ export const ProfilePage: React.FC = () => {
               <div>
                 <label className="block text-[#6F6F6F] mb-1 font-medium">State</label>
                 {isEditing ? (
-                  <input
-                    type="text"
+                  <select
                     value={formData.state}
-                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                    onChange={(e) => {
+                      const nextState = e.target.value;
+                      const nextDistricts = getDistrictsForState(nextState);
+                      const nextDist = nextDistricts[0] || "";
+                      const nextTalukas = getTalukasForDistrict(nextState, nextDist);
+                      setFormData({ ...formData, state: nextState, district: nextDist, taluka: nextTalukas[0] || "" });
+                    }}
                     className="w-full bg-[#FAFAFA] border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs text-black"
-                  />
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                    {formData.state && !INDIAN_STATES.includes(formData.state) && (
+                      <option value={formData.state}>{formData.state}</option>
+                    )}
+                  </select>
                 ) : (
                   <div className="font-medium text-black bg-[#FAFAFA] px-3.5 py-2.5 rounded-xl border border-transparent">
                     {formData.state}

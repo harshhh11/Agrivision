@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useFarm } from "../context/FarmContext";
 import { api } from "../services/api";
+import { INDIAN_STATES, getDistrictsForState, getTalukasForDistrict } from "../data/indiaLocations";
 import {
   Sprout, MapPin, Layers, Droplets, ShieldCheck,
   CheckCircle2, ArrowRight, ArrowLeft, User
@@ -137,35 +138,54 @@ export const OnboardingPage: React.FC = () => {
 
               <div>
                 <label className="text-xs font-medium text-black block mb-1">State</label>
-                <input
-                  type="text"
+                <select
                   value={state}
-                  onChange={(e) => setState(e.target.value)}
+                  onChange={(e) => {
+                    const nextState = e.target.value;
+                    const nextDist = getDistrictsForState(nextState)[0] || "";
+                    setState(nextState);
+                    setDistrict(nextDist);
+                    setTaluka(getTalukasForDistrict(nextState, nextDist)[0] || "");
+                  }}
                   className="w-full text-xs p-3 rounded-xl border border-[#EBEBEB] bg-neutral-50"
                   required
-                />
+                >
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
                 <label className="text-xs font-medium text-black block mb-1">District</label>
-                <input
-                  type="text"
+                <select
                   value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
+                  onChange={(e) => {
+                    const nextDist = e.target.value;
+                    setDistrict(nextDist);
+                    setTaluka(getTalukasForDistrict(state, nextDist)[0] || "");
+                  }}
                   className="w-full text-xs p-3 rounded-xl border border-[#EBEBEB] bg-neutral-50"
                   required
-                />
+                >
+                  {getDistrictsForState(state).map((dist) => (
+                    <option key={dist} value={dist}>{dist}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
                 <label className="text-xs font-medium text-black block mb-1">Taluka</label>
-                <input
-                  type="text"
+                <select
                   value={taluka}
                   onChange={(e) => setTaluka(e.target.value)}
                   className="w-full text-xs p-3 rounded-xl border border-[#EBEBEB] bg-neutral-50"
                   required
-                />
+                >
+                  {getTalukasForDistrict(state, district).map((tk) => (
+                    <option key={tk} value={tk}>{tk}</option>
+                  ))}
+                </select>
               </div>
 
               <div>

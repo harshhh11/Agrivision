@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth, FarmerProfile } from "../context/AuthContext";
 import { useFarm } from "../context/FarmContext";
 import { useI18n } from "../i18n";
+import { INDIAN_STATES, getDistrictsForState, getTalukasForDistrict } from "../data/indiaLocations";
 import {
   User, MapPin, Sprout, Layers, Droplets, ShieldCheck,
   CheckCircle2, ArrowRight, ArrowLeft, Sun, CloudRain
@@ -224,33 +225,61 @@ export const ProfileSetupPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-medium text-neutral-700 mb-1">Taluka</label>
-                <input
-                  type="text"
+                <select
                   required
                   value={taluka}
                   onChange={(e) => setTaluka(e.target.value)}
                   className="w-full bg-[#FAFAFA] border border-[#E5E5E5] rounded-xl px-3 py-2.5 text-xs text-black focus:outline-none focus:ring-1 focus:ring-black focus:bg-white"
-                />
+                >
+                  {getTalukasForDistrict(state, district).map((tk) => (
+                    <option key={tk} value={tk}>{tk}</option>
+                  ))}
+                  {taluka && !getTalukasForDistrict(state, district).includes(taluka) && (
+                    <option value={taluka}>{taluka}</option>
+                  )}
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-neutral-700 mb-1">District</label>
-                <input
-                  type="text"
+                <select
                   required
                   value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
+                  onChange={(e) => {
+                    const nextDist = e.target.value;
+                    setDistrict(nextDist);
+                    setTaluka(getTalukasForDistrict(state, nextDist)[0] || "");
+                  }}
                   className="w-full bg-[#FAFAFA] border border-[#E5E5E5] rounded-xl px-3 py-2.5 text-xs text-black focus:outline-none focus:ring-1 focus:ring-black focus:bg-white"
-                />
+                >
+                  {getDistrictsForState(state).map((dist) => (
+                    <option key={dist} value={dist}>{dist}</option>
+                  ))}
+                  {district && !getDistrictsForState(state).includes(district) && (
+                    <option value={district}>{district}</option>
+                  )}
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-neutral-700 mb-1">State</label>
-                <input
-                  type="text"
+                <select
                   required
                   value={state}
-                  onChange={(e) => setState(e.target.value)}
+                  onChange={(e) => {
+                    const nextState = e.target.value;
+                    const nextDist = getDistrictsForState(nextState)[0] || "";
+                    setState(nextState);
+                    setDistrict(nextDist);
+                    setTaluka(getTalukasForDistrict(nextState, nextDist)[0] || "");
+                  }}
                   className="w-full bg-[#FAFAFA] border border-[#E5E5E5] rounded-xl px-3 py-2.5 text-xs text-black focus:outline-none focus:ring-1 focus:ring-black focus:bg-white"
-                />
+                >
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                  {state && !INDIAN_STATES.includes(state) && (
+                    <option value={state}>{state}</option>
+                  )}
+                </select>
               </div>
             </div>
 
