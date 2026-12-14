@@ -205,6 +205,75 @@ const FarmInterventionSchema = new Schema({
   outcome: { type: Schema.Types.Mixed },
 }, { timestamps: true });
 
+const SatelliteObservationSchema = new Schema({
+  farmId: { type: Schema.Types.ObjectId, ref: "Farm", required: true, index: true },
+  fieldId: { type: Schema.Types.ObjectId, ref: "Field", required: true, index: true },
+  fieldCode: { type: String, required: true },
+  fieldName: { type: String, required: true },
+  provider: { type: String, default: "Copernicus Sentinel-2 L2A (STAC)" },
+  satelliteId: { type: String, default: "sentinel-2a" },
+  sceneId: { type: String, required: true },
+  acquisitionDate: { type: Date, required: true },
+  processingDate: { type: Date, default: Date.now },
+  bands: [{ type: String }],
+  spatialResolutionM: { type: Number, default: 10 },
+  cloudCoverPct: { type: Number, default: 0 },
+  methodology: { type: String, default: "NDVI = (B8 - B4) / (B8 + B4)" },
+  dataAvailability: {
+    type: String,
+    enum: ["available", "cloud_obstructed", "unavailable_pending_credentials"],
+    default: "available"
+  },
+  meanNdvi: { type: Number },
+  minNdvi: { type: Number },
+  maxNdvi: { type: Number },
+  validPixelPct: { type: Number, default: 100 },
+  distribution: { type: Schema.Types.Mixed },
+  rawB8: { type: Number },
+  rawB4: { type: Number },
+  thumbnailUrl: { type: String },
+  stacItemUrl: { type: String },
+}, { timestamps: true });
+
+const CropStressAssessmentSchema = new Schema({
+  farmId: { type: Schema.Types.ObjectId, ref: "Farm", required: true, index: true },
+  fieldId: { type: Schema.Types.ObjectId, ref: "Field", required: true, index: true },
+  fieldCode: { type: String, required: true },
+  previousNdvi: { type: Number },
+  currentNdvi: { type: Number },
+  absoluteChange: { type: Number },
+  percentageChange: { type: Number },
+  stressLevel: {
+    type: String,
+    enum: ["None", "Low", "Moderate", "High", "Insufficient Data"],
+    default: "Insufficient Data"
+  },
+  insight: { type: String, required: true },
+  contributingFactors: [{ type: String }],
+  observationQuality: { type: String, default: "Pending" },
+  evaluatedAt: { type: Date, default: Date.now },
+}, { timestamps: true });
+
+const ActualHarvestRecordSchema = new Schema({
+  farmerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  farmId: { type: Schema.Types.ObjectId, ref: "Farm", required: true, index: true },
+  fieldId: { type: Schema.Types.ObjectId, ref: "Field", required: true, index: true },
+  fieldCode: { type: String, required: true },
+  fieldName: { type: String, required: true },
+  cropVariety: { type: String, default: "Co 86032" },
+  actualHarvestDate: { type: Date, required: true },
+  actualQuantityQ: { type: Number, required: true },
+  actualYieldQAcre: { type: Number, required: true },
+  actualYieldTonnesHa: { type: Number, required: true },
+  harvestingExpensesInr: { type: Number, default: 0 },
+  notes: { type: String, default: "" },
+  predictedYieldQAcre: { type: Number },
+  predictedQuantityQ: { type: Number },
+  predictionErrorQ: { type: Number },
+  predictionErrorPct: { type: Number },
+  verifiedForTraining: { type: Boolean, default: false },
+}, { timestamps: true });
+
 // Native Mongoose Models
 const NativeUser = mongoose.model("User", UserSchema);
 const NativeFarmer = mongoose.model("Farmer", FarmerSchema);
@@ -219,6 +288,9 @@ const NativeSimulation = mongoose.model("Simulation", SimulationSchema);
 const NativeFarmEvent = mongoose.model("FarmEvent", FarmEventSchema);
 const NativeModelVersion = mongoose.model("ModelVersion", ModelVersionSchema);
 const NativeFarmIntervention = mongoose.model("FarmIntervention", FarmInterventionSchema);
+const NativeSatelliteObservation = mongoose.model("SatelliteObservation", SatelliteObservationSchema);
+const NativeCropStressAssessment = mongoose.model("CropStressAssessment", CropStressAssessmentSchema);
+const NativeActualHarvestRecord = mongoose.model("ActualHarvestRecord", ActualHarvestRecordSchema);
 
 // ==========================================
 // 2. High-Performance In-Memory Document Store Fallback
@@ -433,6 +505,9 @@ const inMemoryStores: { [key: string]: InMemoryCollection } = {
   FarmEvent: new InMemoryCollection("FarmEvent"),
   ModelVersion: new InMemoryCollection("ModelVersion"),
   FarmIntervention: new InMemoryCollection("FarmIntervention"),
+  SatelliteObservation: new InMemoryCollection("SatelliteObservation"),
+  CropStressAssessment: new InMemoryCollection("CropStressAssessment"),
+  ActualHarvestRecord: new InMemoryCollection("ActualHarvestRecord"),
 };
 
 function getModelProxy<T>(name: string, nativeModel: any): any {
@@ -464,6 +539,9 @@ export const Simulation = getModelProxy("Simulation", NativeSimulation);
 export const FarmEvent = getModelProxy("FarmEvent", NativeFarmEvent);
 export const ModelVersion = getModelProxy("ModelVersion", NativeModelVersion);
 export const FarmIntervention = getModelProxy("FarmIntervention", NativeFarmIntervention);
+export const SatelliteObservation = getModelProxy("SatelliteObservation", NativeSatelliteObservation);
+export const CropStressAssessment = getModelProxy("CropStressAssessment", NativeCropStressAssessment);
+export const ActualHarvestRecord = getModelProxy("ActualHarvestRecord", NativeActualHarvestRecord);
 
 // Backward compatibility aliases if needed
 export const Crop = Field;

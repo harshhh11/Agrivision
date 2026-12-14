@@ -10,6 +10,7 @@ export const HistoryPage: React.FC = () => {
   const { t, formatYield } = useI18n();
   const [events, setEvents] = useState<any[]>([]);
   const [interventions, setInterventions] = useState<any[]>([]);
+  const [actualHarvests, setActualHarvests] = useState<any[]>([]);
   const [predictions, setPredictions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -22,6 +23,7 @@ export const HistoryPage: React.FC = () => {
         if (!mounted) return;
         setEvents(res.data?.events || []);
         setInterventions(res.data?.interventions || []);
+        setActualHarvests(res.data?.actualHarvestRecords || []);
         setPredictions(res.data?.yieldRecords || []);
       } catch {
         // Graceful empty state if offline
@@ -101,6 +103,42 @@ export const HistoryPage: React.FC = () => {
                 </div>
                 <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-[#F3F3F0] border border-[#E4E4DF] text-[#111111] self-start sm:self-center shrink-0">
                   {iv.outcome?.status ? iv.outcome.status.replace(/_/g, " ") : iv.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Actual Harvest Records (Predicted vs Actual) */}
+      {actualHarvests.length > 0 && (
+        <div className="bg-white border border-[#E4E4DF] rounded-2xl overflow-hidden mb-8">
+          <div className="px-6 py-4 border-b border-[#E4E4DF] flex items-center justify-between">
+            <span className="text-[11px] font-mono uppercase tracking-[0.09em] text-[#575753]">
+              Recorded Actual Harvests ({actualHarvests.length})
+            </span>
+            <Link to="/predictions" className="text-xs font-semibold text-[#1B4332] hover:underline">
+              Harvest Planner →
+            </Link>
+          </div>
+          <div className="divide-y divide-[#E4E4DF]">
+            {actualHarvests.map((hr) => (
+              <div key={hr._id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-mono text-[#575753] mb-1">
+                    <span className="font-semibold text-[#111111]">{hr.fieldCode}</span>
+                    <span>·</span>
+                    <span>{formatDateLabel(hr.actualHarvestDate)}</span>
+                  </div>
+                  <p className="text-sm font-semibold text-[#111111]">
+                    Actual: {hr.actualQuantityQ} Q ({hr.actualYieldQAcre} Q/ac)
+                  </p>
+                  <p className="text-xs text-[#575753] mt-0.5">
+                    Predicted: {hr.predictedQuantityQ} Q ({hr.predictedYieldQAcre} Q/ac)
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-[#F3F3F0] border border-[#E4E4DF] text-[#111111] self-start sm:self-center shrink-0">
+                  Error: {hr.predictionErrorQ >= 0 ? "+" : ""}{hr.predictionErrorQ} Q ({hr.predictionErrorPct}%)
                 </span>
               </div>
             ))}

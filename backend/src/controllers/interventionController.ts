@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { AuthRequest } from "../middleware/auth";
-import { Farm, Field, FarmIntervention, FarmEvent } from "../models";
+import { Farm, Field, FarmIntervention, FarmEvent, CropStressAssessment } from "../models";
 
 function evaluateInterventionOutcome(intervention: any) {
   const obsList = Array.isArray(intervention.observations) ? intervention.observations : [];
@@ -99,7 +99,7 @@ function evaluateInterventionOutcome(intervention: any) {
   };
 }
 
-function buildDynamicRecommendations(fields: any[], historicalInterventions: any[]) {
+function buildDynamicRecommendations(fields: any[], historicalInterventions: any[], stressAssessments: any[] = []) {
   const recs: any[] = [];
 
   // Only completed & evaluated interventions with non-insufficient data can inform future context
@@ -195,6 +195,28 @@ function buildDynamicRecommendations(fields: any[], historicalInterventions: any
         historicalContext: hist,
       });
     }
+
+    // 4. Satellite-Detected Stress Check (only when backed by stored SatelliteObservation / CropStressAssessment)
+    const latestStress = stressAssessments.find((s: any) => s.fieldId?.toString() === fieldIdStr);
+    if (latestStress && (latestStress.stressLevel === "Moderate" || latestStress.stressLevel === "High" || latestStress.stressLevel === "Low")) {
+      recs.push({
+        key: `${fieldIdStr}-satellite`,
+        fieldId: fieldIdStr,
+        fieldCode: field.code,
+        fieldName: field.name,
+        cropStage: stage,
+        category: "crop_health",
+        issue: `Satellite vegetation stress signal (${latestStress.stressLevel}) on ${field.code}`,
+        whyItMatters:
+          "Sentinel-2 NDVI change indicates localized canopy reflectance shift. Satellite imagery alone is not a definitive diagnosis—ground inspection is required.",
+        recommendedAction: `Walk ${field.code} to inspect irrigation uniformity, drainage, and leaf/stalk symptoms in the lower-NDVI zone.`,
+        priority: latestStress.stressLevel === "High" ? "high" : "medium",
+        timeframe: "Within 48 hours",
+        expectedOutcome: "Verify cause of canopy reflectance shift before scheduling corrective input.",
+        supportingData: `${latestStress.insight}${latestStress.contributingFactors?.length ? ` Possible context: ${latestStress.contributingFactors.join(", ")}.` : ""}`,
+        historicalContext: findHistoricalSupport("crop_health"),
+      });
+    }
   }
 
   return recs;
@@ -212,7 +234,8 @@ export async function getClosedLoopRecommendations(req: AuthRequest, res: Respon
 
     const fields = await Field.find({ farmId: targetFarm._id });
     const interventions = await FarmIntervention.find({ farmId: targetFarm._id }).sort({ createdAt: -1 });
-    const recommendations = buildDynamicRecommendations(fields, interventions);
+    const stressAssessments = await CropStressAssessment.find({ farmId: targetFarm._id }).sort({ evaluatedAt: -1 });
+    const recommendations = buildDynamicRecommendations(fields, interventions, stressAssessments);
 
     return res.json({
       status: "success",

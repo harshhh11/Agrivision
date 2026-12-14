@@ -4,6 +4,7 @@ import { useI18n } from "../i18n";
 import { api } from "../services/api";
 import { TrendingUp, Sliders, AlertCircle, Info } from "lucide-react";
 import { Link } from "react-router-dom";
+import { HarvestOptimizationSection } from "../components/HarvestOptimizationSection";
 
 export const YieldPredictionPage: React.FC = () => {
   const { fields, selectedField, setSelectedField } = useFarm();
@@ -245,6 +246,8 @@ export const YieldPredictionPage: React.FC = () => {
           </span>
         </div>
       </div>
+
+      <HarvestOptimizationSection />
     </div>
   );
 };

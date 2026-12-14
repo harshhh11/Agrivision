@@ -70,6 +70,14 @@ export const api = {
   updateIntervention: (id: string, data: any) => apiClient.put(`/interventions/${id}`, data),
   recordObservation: (id: string, data: any) => apiClient.post(`/interventions/${id}/observations`, data),
 
+  // Satellite-Based Crop Stress Detection
+  getSatelliteIntelligence: (farmId: string = "default") => apiClient.get(`/satellite-intelligence/${farmId}`),
+  ingestSatelliteObservation: (data: any) => apiClient.post("/satellite-intelligence/ingest", data),
+
+  // Smart Sugarcane Harvest Optimization
+  getHarvestOptimization: (farmId: string = "default") => apiClient.get(`/harvest/${farmId}`),
+  recordActualHarvest: (data: any) => apiClient.post("/harvest/record", data),
+
   // Simulation
   runSimulation: (data: any) => apiClient.post("/simulation", data),
   getSimulation: (id: string) => apiClient.get(`/simulation/${id}`),

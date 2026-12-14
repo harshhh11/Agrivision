@@ -13,6 +13,8 @@ import {
   updateInterventionStatus,
   recordInterventionObservation
 } from "../controllers/interventionController";
+import { getSatelliteIntelligence, ingestSatelliteObservation } from "../controllers/satelliteController";
+import { getHarvestOptimization, recordActualHarvest } from "../controllers/harvestController";
 import { getRiskAlerts } from "../controllers/riskController";
 import { getIrrigationIntelligence, logIrrigationEvent } from "../controllers/irrigationController";
 import { getFarmHistory } from "../controllers/historyController";
@@ -65,6 +67,14 @@ router.get("/interventions/:farmId", requireAuth, getClosedLoopRecommendations);
 router.post("/interventions", requireAuth, createIntervention);
 router.put("/interventions/:id", requireAuth, updateInterventionStatus);
 router.post("/interventions/:id/observations", requireAuth, recordInterventionObservation);
+
+// Satellite-Based Crop Stress Detection (Sentinel-2 STAC + NDVI)
+router.get("/satellite-intelligence/:farmId", requireAuth, getSatelliteIntelligence);
+router.post("/satellite-intelligence/ingest", requireAuth, ingestSatelliteObservation);
+
+// Smart Sugarcane Harvest Optimization & Actual Harvest Recording
+router.get("/harvest/:farmId", requireAuth, getHarvestOptimization);
+router.post("/harvest/record", requireAuth, recordActualHarvest);
 
 // What-If Farm Simulation
 router.post("/simulation", requireAuth, runFarmSimulation);

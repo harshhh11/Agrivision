@@ -2,6 +2,7 @@ import React from "react";
 import { useFarm } from "../context/FarmContext";
 import { useI18n } from "../i18n";
 import { Sprout, CheckCircle2, Droplets, Sun, Activity } from "lucide-react";
+import { SatelliteStressSection } from "../components/SatelliteStressSection";
 
 export const CropHealthPage: React.FC = () => {
   const { fields, selectedField, setSelectedField } = useFarm();
@@ -169,6 +170,8 @@ export const CropHealthPage: React.FC = () => {
           ))}
         </div>
       </div>
+
+      <SatelliteStressSection />
     </div>
   );
 };
