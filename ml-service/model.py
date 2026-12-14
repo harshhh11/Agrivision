@@ -10,7 +10,9 @@ import json
 from typing import Dict, Any, List
 import numpy as np
 import pandas as pd
+import xgboost as xgb
 import joblib
+from features import RAW_NUMERICAL_FEATURES, ENGINEERED_FEATURES, CATEGORICAL_FEATURES
 
 # Conversion constant: 1 Quintal = 100 kg = 0.1 tonne. 1 Hectare = 2.47105 Acres.
 # 1 Quintal/Acre = 0.247105 Tonnes/Hectare
@@ -93,148 +95,226 @@ class SugarcaneYieldModel:
                 raise RuntimeError("ML model is not loaded. Please verify training artifacts.")
 
         input_df = self._format_input_dataframe(features)
+        missing_inputs = [
+            key for key in [
+                "rainfall", "temperature", "sunlight", "nitrogen",
+                "phosphorus", "potassium", "soil_type", "crop_duration",
+                "irrigation_frequency", "pest_control", "seed_variety"
+            ]
+            if features.get(key) is None
+        ]
+
         raw_pred_q_acre = float(self.pipeline.predict(input_df)[0])
         raw_pred_q_acre = max(180.0, min(1100.0, raw_pred_q_acre))
-        
+
         # Exact conversion to Tonnes/Hectare
         pred_tonnes_ha = raw_pred_q_acre * QUINTALS_PER_ACRE_TO_TONNES_PER_HA
-        
-        # Variance & confidence estimation
-        rmse = self.metadata.get("selected_metrics", {}).get("rmse", 26.0)
-        std_est_q = max(12.0, round(rmse * 0.9, 1))
-        
-        range_min_q = round(max(150.0, raw_pred_q_acre - 1.96 * std_est_q), 1)
-        range_max_q = round(raw_pred_q_acre + 1.96 * std_est_q, 1)
-        
+
+        # Statistically calibrated 5-fold CV conformal prediction interval (90% coverage)
+        uncertainty_meta = self.metadata.get("uncertainty", {})
+        q90_margin = float(uncertainty_meta.get("q90_margin_q_acre", 41.36))
+        q80_margin = float(uncertainty_meta.get("q80_margin_q_acre", 31.85))
+        residual_std = float(uncertainty_meta.get("residual_std_q_acre", 25.63))
+
+        range_min_q = round(max(150.0, raw_pred_q_acre - q90_margin), 1)
+        range_max_q = round(raw_pred_q_acre + q90_margin, 1)
+
         range_min_t = round(range_min_q * QUINTALS_PER_ACRE_TO_TONNES_PER_HA, 1)
         range_max_t = round(range_max_q * QUINTALS_PER_ACRE_TO_TONNES_PER_HA, 1)
-        
-        confidence = max(82.0, min(98.0, round(100.0 - (std_est_q / raw_pred_q_acre) * 100.0, 1)))
+
+        regional_benchmark_q = float(self.metadata.get("regional_benchmark_q_acre", 451.4))
+        benchmark_delta_q = round(raw_pred_q_acre - regional_benchmark_q, 1)
 
         return {
             "expected_yield_q_acre": round(raw_pred_q_acre, 1),
             "expected_yield_tonnes_ha": round(pred_tonnes_ha, 1),
             "range_q_acre": {"min": range_min_q, "max": range_max_q},
             "range_tonnes_ha": {"min": range_min_t, "max": range_max_t},
+            "uncertainty": {
+                "method": uncertainty_meta.get("method", "5-Fold CV Out-of-Fold Conformal Quantile"),
+                "coverage": "90%",
+                "margin_q_acre": round(q90_margin, 1),
+                "margin_tonnes_ha": round(q90_margin * QUINTALS_PER_ACRE_TO_TONNES_PER_HA, 1),
+                "q80_margin_q_acre": round(q80_margin, 1),
+                "residual_std_q_acre": round(residual_std, 1),
+                "note": "Prediction interval reflects historical out-of-fold residuals, not a guaranteed harvest outcome."
+            },
+            "regional_benchmark": {
+                "benchmark_q_acre": regional_benchmark_q,
+                "benchmark_tonnes_ha": round(regional_benchmark_q * QUINTALS_PER_ACRE_TO_TONNES_PER_HA, 1),
+                "delta_q_acre": benchmark_delta_q,
+                "delta_tonnes_ha": round(benchmark_delta_q * QUINTALS_PER_ACRE_TO_TONNES_PER_HA, 1),
+                "source": "Kaggle Sugarcane Dataset (3,500 Indian farm observations)"
+            },
+            "missing_inputs": missing_inputs,
             "primary_unit": "tonnes/ha",
             "source_unit": "quintals/acre",
             "conversion_factor": QUINTALS_PER_ACRE_TO_TONNES_PER_HA,
-            "confidence_percent": confidence,
+            "causation_disclaimer": "Feature contributions explain how the trained model weights inputs; they do not establish agricultural causation.",
             "model_info": {
-                "name": self.metadata.get("model_name", "XGBoost Regressor"),
-                "version": self.metadata.get("model_version", "v1.4.0"),
-                "r2_score": self.metadata.get("selected_metrics", {}).get("r2", 0.94),
-                "mae_q_acre": self.metadata.get("selected_metrics", {}).get("mae", 21.2),
-                "dataset": "Kaggle Sugarcane Dataset (Maharashtra Benchmark)"
+                "name": self.metadata.get("model_name", "XGBoost Regressor (Tuned)"),
+                "version": self.metadata.get("model_version", "v2.0.0-sugarcane"),
+                "r2_score": self.metadata.get("selected_metrics", {}).get("r2", 0.9502),
+                "cv_r2_mean": self.metadata.get("selected_metrics", {}).get("cv_r2_mean", 0.9495),
+                "mae_q_acre": self.metadata.get("selected_metrics", {}).get("mae", 19.48),
+                "rmse_q_acre": self.metadata.get("selected_metrics", {}).get("rmse", 24.45),
+                "dataset": "Kaggle Sugarcane Dataset (3,500 rows)"
             }
         }
 
+    def _compute_treeshap(self, input_df: pd.DataFrame) -> Dict[str, float]:
+        """Compute exact TreeSHAP feature contributions using XGBoost native pred_contribs."""
+        try:
+            prep = self.pipeline.named_steps["preprocessor"]
+            reg = self.pipeline.named_steps["regressor"]
+            X_tx = prep.transform(input_df)
+            col_tx = prep.named_steps["col_tx"]
+            cat_encoder = col_tx.named_transformers_["cat"].named_steps["ohe"]
+            encoded_cats = cat_encoder.get_feature_names_out(CATEGORICAL_FEATURES).tolist()
+            all_num = RAW_NUMERICAL_FEATURES + ENGINEERED_FEATURES
+            all_names = all_num + encoded_cats
+
+            if hasattr(reg, "get_booster"):
+                dmat = xgb.DMatrix(X_tx)
+                contribs = reg.get_booster().predict(dmat, pred_contribs=True)[0]
+                # Last element is bias/base value
+                shap_vals = contribs[:-1]
+                grouped: Dict[str, float] = {}
+                for feat in all_num:
+                    grouped[feat] = float(shap_vals[all_names.index(feat)])
+                for cat_feat in CATEGORICAL_FEATURES:
+                    idxs = [i for i, n in enumerate(all_names) if n.startswith(f"{cat_feat}_")]
+                    grouped[cat_feat] = float(sum(shap_vals[i] for i in idxs))
+                return grouped
+        except Exception as e:
+            print(f"[AgriVision ML] TreeSHAP computation note: {e}")
+        return {}
+
     def explain(self, features: Dict[str, Any]) -> List[Dict[str, Any]]:
-        """Calculate feature factor influences on the yield prediction."""
+        """Calculate exact model-derived SHAP feature contributions on the yield prediction."""
         if not self.is_trained or self.pipeline is None:
             self._load_model()
-            
+
         input_df = self._format_input_dataframe(features)
         row = input_df.iloc[0]
-        
-        # Benchmark baseline references for Indian Sugarcane
-        benchmarks = {
-            "Rainfall": 1200.0,
-            "Average Temperature": 28.5,
-            "Daily Sunlight": 8.0,
-            "Nitrogen": 220.0,
-            "Phosphorus": 75.0,
-            "Potassium": 140.0,
-            "Crop Duration": 12,
-            "Soil Type": "Black Soil",
-            "Irrigation Frequency": "2 times/week",
-            "Pest Control": "Integrated",
-            "Sugarcane Seed Variety": "Co 86032"
-        }
-        
+        shap_map = self._compute_treeshap(input_df)
         importances = self.metadata.get("feature_importances", {})
-        explanations = []
-        
-        # 1. Rainfall
+
+        def make_entry(
+            factor: str,
+            farmer_label: str,
+            value: str,
+            shap_keys: List[str],
+            pos_desc: str,
+            neg_desc: str,
+            neu_desc: str,
+        ) -> Dict[str, Any]:
+            shap_q = sum(shap_map.get(k, 0.0) for k in shap_keys) if shap_map else 0.0
+            imp_w = sum(importances.get(k, 0.0) for k in shap_keys)
+            if shap_q > 2.5:
+                impact, status, desc = "positive", "Positive Driver", pos_desc
+            elif shap_q < -2.5:
+                impact, status, desc = "negative", "Limiting Factor", neg_desc
+            else:
+                impact, status, desc = "neutral", "Neutral", neu_desc
+            return {
+                "factor": factor,
+                "farmer_label": farmer_label,
+                "value": value,
+                "status": status,
+                "impact": impact,
+                "shap_contribution_q_acre": round(shap_q, 2),
+                "shap_contribution_tonnes_ha": round(shap_q * QUINTALS_PER_ACRE_TO_TONNES_PER_HA, 2),
+                "importance_weight": round(max(imp_w, abs(shap_q) / 100.0), 4),
+                "simple_explanation": desc,
+            }
+
         val_rain = float(row["Rainfall"])
-        imp_rain = importances.get("Rainfall", 0.12)
-        if 1000.0 <= val_rain <= 1500.0:
-            status, impact, desc = "Good", "positive", f"Adequate rainfall ({val_rain:.0f} mm) provides favorable root zone moisture."
-        elif val_rain < 1000.0:
-            status, impact, desc = "Needs Attention", "negative", f"Rainfall ({val_rain:.0f} mm) is below optimal; supplementary irrigation is crucial."
-        else:
-            status, impact, desc = "High", "neutral", f"High rainfall ({val_rain:.0f} mm); ensure adequate field drainage to avoid waterlogging."
-        explanations.append({"factor": "Rainfall", "farmer_label": "Rainfall", "value": f"{val_rain:.0f} mm", "status": status, "impact": impact, "importance_weight": imp_rain, "simple_explanation": desc})
-
-        # 2. Temperature
         val_temp = float(row["Average Temperature"])
-        imp_temp = importances.get("Average Temperature", 0.10)
-        if 25.0 <= val_temp <= 33.0:
-            status, impact, desc = "Good", "positive", f"Average temperature ({val_temp:.1f}°C) is ideal for sugarcane stalk elongation and tillering."
-        elif val_temp > 35.0:
-            status, impact, desc = "High Heat", "negative", f"High temperature ({val_temp:.1f}°C) causes evapotranspiration stress."
-        else:
-            status, impact, desc = "Cooler", "neutral", f"Lower temperature ({val_temp:.1f}°C) may slow vegetative growth rate."
-        explanations.append({"factor": "Temperature", "farmer_label": "Temperature", "value": f"{val_temp:.1f} °C", "status": status, "impact": impact, "importance_weight": imp_temp, "simple_explanation": desc})
-
-        # 3. Sunlight
         val_sun = float(row["Daily Sunlight"])
-        imp_sun = importances.get("Daily Sunlight", 0.08)
-        if val_sun >= 7.5:
-            status, impact, desc = "Good", "positive", f"Daily sunlight ({val_sun:.1f} hrs) promotes strong photosynthetic sucrose synthesis."
-        else:
-            status, impact, desc = "Low", "negative", f"Lower sunlight hours ({val_sun:.1f} hrs) reduces solar energy capture for cane biomass."
-        explanations.append({"factor": "Sunlight", "farmer_label": "Daily Sunlight", "value": f"{val_sun:.1f} hrs", "status": status, "impact": impact, "importance_weight": imp_sun, "simple_explanation": desc})
-
-        # 4. Soil Nutrients (NPK)
         val_n, val_p, val_k = float(row["Nitrogen"]), float(row["Phosphorus"]), float(row["Potassium"])
-        imp_n = importances.get("Nitrogen", 0.14)
-        if val_n >= 200.0 and val_p >= 60.0 and val_k >= 110.0:
-            status, impact, desc = "Good", "positive", f"Nutrient balance (N: {val_n:.0f}, P: {val_p:.0f}, K: {val_k:.0f} kg/ha) supports vigorous cane height."
-        elif val_n < 160.0:
-            status, impact, desc = "Needs Attention", "negative", f"Nitrogen level ({val_n:.0f} kg/ha) is low; top-dressing urea may be needed."
-        else:
-            status, impact, desc = "Moderate", "neutral", f"Soil nutrients (N: {val_n:.0f}, P: {val_p:.0f}, K: {val_k:.0f} kg/ha) are at moderate levels."
-        explanations.append({"factor": "Soil Nutrients", "farmer_label": "Soil Nutrients (NPK)", "value": f"N:{val_n:.0f} P:{val_p:.0f} K:{val_k:.0f}", "status": status, "impact": impact, "importance_weight": imp_n, "simple_explanation": desc})
-
-        # 5. Soil Type
         val_soil = str(row["Soil Type"])
-        imp_soil = importances.get("Soil Type", 0.12)
-        if val_soil in ["Black Soil", "Alluvial", "Clay Loam"]:
-            status, impact, desc = "Favorable", "positive", f"{val_soil} has excellent moisture retention suitable for long-duration sugarcane."
-        else:
-            status, impact, desc = "Average", "neutral", f"{val_soil} requires frequent light irrigations due to higher drainage rate."
-        explanations.append({"factor": "Soil Type", "farmer_label": "Soil Type", "value": val_soil, "status": status, "impact": impact, "importance_weight": imp_soil, "simple_explanation": desc})
-
-        # 6. Irrigation Frequency
         val_irr = str(row["Irrigation Frequency"])
-        imp_irr = importances.get("Irrigation Frequency", 0.18)
-        if val_irr in ["Daily Drip", "3 times/week", "2 times/week"]:
-            status, impact, desc = "Good", "positive", f"Irrigation frequency ({val_irr}) maintains consistent root zone moisture without water stress."
-        else:
-            status, impact, desc = "Needs Attention", "negative", f"Lower irrigation frequency ({val_irr}) is restricting canopy growth and reducing yield estimate."
-        explanations.append({"factor": "Irrigation", "farmer_label": "Irrigation Schedule", "value": val_irr, "status": status, "impact": impact, "importance_weight": imp_irr, "simple_explanation": desc})
-
-        # 7. Pest Control
         val_pest = str(row["Pest Control"])
-        imp_pest = importances.get("Pest Control", 0.11)
-        if val_pest in ["Integrated", "Chemical", "Biological"]:
-            status, impact, desc = "Protected", "positive", f"{val_pest} pest management shields cane from top borer and pyrilla damages."
-        else:
-            status, impact, desc = "Needs Attention", "negative", f"No active pest control increases risk of cane weight loss."
-        explanations.append({"factor": "Pest Control", "farmer_label": "Pest Control", "value": val_pest, "status": status, "impact": impact, "importance_weight": imp_pest, "simple_explanation": desc})
-
-        # 8. Seed Variety
         val_var = str(row["Sugarcane Seed Variety"])
-        imp_var = importances.get("Sugarcane Seed Variety", 0.15)
-        if val_var in ["Co 86032", "Co 0238", "CoM 0265"]:
-            status, impact, desc = "High Yielding", "positive", f"Variety {val_var} is proven for high tillering and heavy millable cane weight."
-        else:
-            status, impact, desc = "Standard", "neutral", f"Variety {val_var} has standard regional yield characteristics."
-        explanations.append({"factor": "Seed Variety", "farmer_label": "Sugarcane Variety", "value": val_var, "status": status, "impact": impact, "importance_weight": imp_var, "simple_explanation": desc})
+        val_dur = int(row["Crop Duration"])
 
-        # Sort by importance weight descending
-        explanations.sort(key=lambda x: x["importance_weight"], reverse=True)
+        explanations = [
+            make_entry(
+                "Irrigation",
+                "Irrigation Schedule",
+                val_irr,
+                ["Irrigation Frequency"],
+                f"Irrigation schedule ({val_irr}) is contributing positively to the model's yield estimate.",
+                f"Irrigation schedule ({val_irr}) is lowering the model's yield estimate compared to higher-frequency schedules.",
+                f"Irrigation schedule ({val_irr}) has a near-neutral effect on the current estimate.",
+            ),
+            make_entry(
+                "Soil Nutrients",
+                "Soil Nutrients (NPK)",
+                f"N:{val_n:.0f} P:{val_p:.0f} K:{val_k:.0f}",
+                ["Nitrogen", "Phosphorus", "Potassium", "NPK_Total", "N_to_P_Ratio", "N_to_K_Ratio"],
+                f"Current soil nutrient profile (N: {val_n:.0f}, P: {val_p:.0f}, K: {val_k:.0f} kg/ha) is contributing positively to the estimate.",
+                f"Soil nutrient levels (N: {val_n:.0f}, P: {val_p:.0f}, K: {val_k:.0f} kg/ha) are pulling down the model's yield estimate.",
+                f"Soil nutrient profile (N: {val_n:.0f}, P: {val_p:.0f}, K: {val_k:.0f} kg/ha) is near the dataset baseline.",
+            ),
+            make_entry(
+                "Crop Duration",
+                "Crop Duration",
+                f"{val_dur} months",
+                ["Crop Duration", "Rain_Per_Month"],
+                f"A {val_dur}-month crop cycle provides a longer biomass accumulation window in the model.",
+                f"A shorter {val_dur}-month cycle reduces total modeled cane accumulation.",
+                f"A {val_dur}-month duration aligns with the standard Suru cycle.",
+            ),
+            make_entry(
+                "Seed Variety",
+                "Sugarcane Variety",
+                val_var,
+                ["Sugarcane Seed Variety"],
+                f"Variety {val_var} carries a positive genetic yield contribution in the trained model.",
+                f"Variety {val_var} has a lower modeled yield baseline than high-biomass cultivars.",
+                f"Variety {val_var} aligns with the regional average in the model.",
+            ),
+            make_entry(
+                "Soil Type",
+                "Soil Type",
+                val_soil,
+                ["Soil Type"],
+                f"{val_soil} contributes positively due to stronger water and nutrient retention in the dataset.",
+                f"{val_soil} is associated with a lower modeled yield than heavier moisture-retaining soils.",
+                f"{val_soil} has a neutral effect relative to the dataset mean.",
+            ),
+            make_entry(
+                "Pest Control",
+                "Pest Control",
+                val_pest,
+                ["Pest Control"],
+                f"{val_pest} pest management contributes positively to the modeled yield.",
+                f"Pest management ({val_pest}) is pulling down the model's yield estimate.",
+                f"Pest management ({val_pest}) is near baseline.",
+            ),
+            make_entry(
+                "Temperature",
+                "Temperature & Sunlight",
+                f"{val_temp:.1f}°C · {val_sun:.1f}h",
+                ["Average Temperature", "Daily Sunlight", "Thermal_Sunlight_Index"],
+                f"Temperature ({val_temp:.1f}°C) and sunlight ({val_sun:.1f}h) are contributing positively in the model.",
+                f"Temperature ({val_temp:.1f}°C) and sunlight ({val_sun:.1f}h) are slightly constraining the modeled yield.",
+                f"Temperature ({val_temp:.1f}°C) and sunlight ({val_sun:.1f}h) are near normal range.",
+            ),
+            make_entry(
+                "Rainfall",
+                "Rainfall",
+                f"{val_rain:.0f} mm",
+                ["Rainfall"],
+                f"Rainfall ({val_rain:.0f} mm) is contributing positively to the modeled yield.",
+                f"Rainfall ({val_rain:.0f} mm) is below the model's favorable moisture range.",
+                f"Rainfall ({val_rain:.0f} mm) has a minimal net contribution when irrigation is accounted for.",
+            ),
+        ]
+
+        explanations.sort(key=lambda x: abs(x["shap_contribution_q_acre"]), reverse=True)
         return explanations
 
 # Global singleton

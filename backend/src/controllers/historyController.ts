@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { AuthRequest } from "../middleware/auth";
-import { Farm, FarmEvent, YieldRecord } from "../models";
+import { Farm, FarmEvent, FarmIntervention, YieldRecord } from "../models";
 
 export async function getFarmHistory(req: AuthRequest, res: Response) {
   try {
@@ -12,6 +12,7 @@ export async function getFarmHistory(req: AuthRequest, res: Response) {
     }
 
     const events = await FarmEvent.find({ farmId: targetFarmId }).sort({ timestamp: -1 });
+    const interventions = await FarmIntervention.find({ farmId: targetFarmId }).sort({ createdAt: -1 });
     const yieldRecords = await YieldRecord.find().sort({ seasonYear: -1 });
 
     // Multi-season historical comparison
@@ -59,6 +60,7 @@ export async function getFarmHistory(req: AuthRequest, res: Response) {
       farmId: targetFarmId,
       totalEvents: events.length,
       events,
+      interventions,
       yieldRecords,
       seasonComparison
     });

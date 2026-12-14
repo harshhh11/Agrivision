@@ -248,7 +248,7 @@ export const DashboardPage: React.FC = () => {
                   EXPECTED HARVEST · XGBOOST
                 </span>
                 <span className="text-[11px] font-mono font-medium text-[#111111] bg-[#F3F3F0] px-2.5 py-0.5 rounded-full border border-[#E4E4DF]">
-                  R² 0.9402
+                  R² 0.9502
                 </span>
               </div>
 
@@ -263,7 +263,7 @@ export const DashboardPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="text-xs font-mono text-[#8C8C86] mt-1">
-                    {yieldFormatted.secondary} · ±0.4 t/ha
+                    {yieldFormatted.secondary} · ±41.4 Q/ac (90% CV)
                   </div>
                 </div>
 
@@ -359,7 +359,8 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
             <div className="text-[11px] font-mono text-[#1C3D2E] mt-2">
-              +14.2 Q/ac vs avg
+              {liveYieldQAcre - 451.4 >= 0 ? "+" : ""}
+              {(liveYieldQAcre - 451.4).toFixed(1)} Q/ac vs avg
             </div>
           </div>
           <div className="flex items-center justify-between mt-4 text-[11px] text-[#575753]">

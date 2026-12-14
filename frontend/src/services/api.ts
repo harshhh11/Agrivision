@@ -60,8 +60,15 @@ export const api = {
 
   // Predictions
   predictYield: (data: any) => apiClient.post("/predictions/yield", data),
+  explainFieldPrediction: (fieldId: string = "default") => apiClient.get(`/predictions/explain/${fieldId}`),
   getPredictions: (farmId: string = "default") => apiClient.get(`/predictions/${farmId}`),
   getModelInfo: () => apiClient.get("/model-info"),
+
+  // Closed-Loop Interventions
+  getInterventions: (farmId: string = "default") => apiClient.get(`/interventions/${farmId}`),
+  createIntervention: (data: any) => apiClient.post("/interventions", data),
+  updateIntervention: (id: string, data: any) => apiClient.put(`/interventions/${id}`, data),
+  recordObservation: (id: string, data: any) => apiClient.post(`/interventions/${id}/observations`, data),
 
   // Simulation
   runSimulation: (data: any) => apiClient.post("/simulation", data),

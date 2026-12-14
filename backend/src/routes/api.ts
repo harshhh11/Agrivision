@@ -4,9 +4,15 @@ import { getProfile, updateProfile } from "../controllers/profileController";
 import { getFarms, getFarmById, createFarm, updateFarm } from "../controllers/farmController";
 import { getFieldsByFarm, getFieldById, createField, updateField } from "../controllers/fieldController";
 import { getSoilData, getWeatherData, getSatelliteData, getCropHealth } from "../controllers/telemetryController";
-import { createYieldPrediction, getPredictionsByFarm, getModelMetadata } from "../controllers/predictionController";
+import { createYieldPrediction, getPredictionsByFarm, getModelMetadata, explainFieldPrediction } from "../controllers/predictionController";
 import { runFarmSimulation, getSimulationById } from "../controllers/simulationController";
 import { getRecommendations, updateRecommendationStatus } from "../controllers/recommendationController";
+import {
+  getClosedLoopRecommendations,
+  createIntervention,
+  updateInterventionStatus,
+  recordInterventionObservation
+} from "../controllers/interventionController";
 import { getRiskAlerts } from "../controllers/riskController";
 import { getIrrigationIntelligence, logIrrigationEvent } from "../controllers/irrigationController";
 import { getFarmHistory } from "../controllers/historyController";
@@ -50,8 +56,15 @@ router.get("/crop-health/:farmId", requireAuth, getCropHealth);
 
 // Yield Prediction & Explainable AI
 router.post("/predictions/yield", requireAuth, createYieldPrediction);
+router.get("/predictions/explain/:fieldId", requireAuth, explainFieldPrediction);
 router.get("/predictions/:farmId", requireAuth, getPredictionsByFarm);
 router.get("/model-info", requireAuth, getModelMetadata);
+
+// Closed-Loop Farm Interventions & Outcome Evaluation
+router.get("/interventions/:farmId", requireAuth, getClosedLoopRecommendations);
+router.post("/interventions", requireAuth, createIntervention);
+router.put("/interventions/:id", requireAuth, updateInterventionStatus);
+router.post("/interventions/:id/observations", requireAuth, recordInterventionObservation);
 
 // What-If Farm Simulation
 router.post("/simulation", requireAuth, runFarmSimulation);

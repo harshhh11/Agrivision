@@ -52,22 +52,33 @@ export async function requestModelInfo() {
     return {
       status: "fallback",
       metadata: {
-        model_name: "XGBoost Regressor",
-        model_version: "v1.4.0-sugarcane",
-        dataset_name: "Kaggle Sugarcane Dataset (Maharashtra Benchmark)",
+        model_name: "XGBoost Regressor (Tuned)",
+        model_version: "v2.0.0-sugarcane",
+        dataset_name: "Kaggle Sugarcane Dataset (3,500 rows)",
         dataset_rows: 3500,
         target_variable: "Final Sugarcane Yield",
         native_target_unit: "quintals/acre",
         conversion_unit: "tonnes/ha",
         conversion_factor: QUINTALS_PER_ACRE_TO_TONNES_PER_HA,
+        regional_benchmark_q_acre: 451.4,
+        uncertainty: {
+          method: "5-Fold CV Out-of-Fold Conformal Quantile",
+          q80_margin_q_acre: 31.85,
+          q90_margin_q_acre: 41.36,
+          residual_std_q_acre: 25.63
+        },
         selected_metrics: {
-          mae: 21.22,
-          rmse: 26.79,
-          r2: 0.9402
+          mae: 19.48,
+          rmse: 24.45,
+          r2: 0.9502,
+          cv_r2_mean: 0.9495,
+          cv_r2_std: 0.0023
         },
         model_comparisons: [
-          { algorithm: "Random Forest Regressor", mae: 35.94, rmse: 44.99, r2: 0.8314 },
-          { algorithm: "XGBoost Regressor", mae: 21.22, rmse: 26.79, r2: 0.9402 }
+          { algorithm: "Ridge Regression (Baseline)", mae: 39.52, rmse: 48.06, r2: 0.8077, cv_r2_mean: 0.8272 },
+          { algorithm: "Decision Tree Regressor", mae: 48.75, rmse: 61.63, r2: 0.6837, cv_r2_mean: 0.6611 },
+          { algorithm: "Random Forest (XGBRF)", mae: 39.17, rmse: 49.75, r2: 0.7939, cv_r2_mean: 0.7985 },
+          { algorithm: "XGBoost Regressor (Tuned)", mae: 19.48, rmse: 24.45, r2: 0.9502, cv_r2_mean: 0.9495 }
         ]
       }
     };
@@ -140,20 +151,31 @@ function fallbackSugarcanePrediction(features: SugarcaneFeatures) {
   const predQ = Number(rawQ.toFixed(1));
   const predT = Number((predQ * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(1));
 
-  const rangeMinQ = Number(Math.max(150.0, predQ - 45.0).toFixed(1));
-  const rangeMaxQ = Number((predQ + 45.0).toFixed(1));
+  const q90Margin = 41.36;
+  const rangeMinQ = Number(Math.max(150.0, predQ - q90Margin).toFixed(1));
+  const rangeMaxQ = Number((predQ + q90Margin).toFixed(1));
   const rangeMinT = Number((rangeMinQ * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(1));
   const rangeMaxT = Number((rangeMaxQ * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(1));
+  const regionalBenchmarkQ = 451.4;
+  const benchmarkDeltaQ = Number((predQ - regionalBenchmarkQ).toFixed(1));
+
+  const irrContrib = Number(((iMult - 1.0) * baseYield).toFixed(1));
+  const varContrib = Number(((vMult - 1.0) * baseYield).toFixed(1));
+  const soilContrib = Number(((sMult - 1.0) * baseYield).toFixed(1));
+  const npkContrib = Number((nEffect + pEffect + kEffect).toFixed(1));
+  const durContrib = Number(durationEffect.toFixed(1));
+  const pestContrib = Number(((pMult - 1.0) * baseYield).toFixed(1));
+  const climateContrib = Number((rainEffect + tempEffect + sunEffect).toFixed(1));
 
   const explanations = [
-    { factor: "Irrigation", farmer_label: "Irrigation Schedule", value: irrigation, status: iMult >= 1.0 ? "Good" : "Needs Attention", impact: iMult >= 1.0 ? "positive" : "negative", importance_weight: 0.18, simple_explanation: iMult >= 1.0 ? `Irrigation frequency (${irrigation}) maintains good soil moisture.` : `Irrigation frequency (${irrigation}) is below recommended 2-3 times/week for sugarcane.` },
-    { factor: "Seed Variety", farmer_label: "Sugarcane Variety", value: variety, status: "High Yielding", impact: "positive", importance_weight: 0.15, simple_explanation: `Variety ${variety} is suited for high sugar recovery and millable cane weight in Maharashtra.` },
-    { factor: "Soil Nutrients", farmer_label: "Soil Nutrients (NPK)", value: `N:${n} P:${p} K:${k} kg/ha`, status: n >= 200 ? "Good" : "Needs Attention", impact: n >= 200 ? "positive" : "negative", importance_weight: 0.14, simple_explanation: `Nutrient levels (N: ${n}, P: ${p}, K: ${k} kg/ha) supply balanced nourishment for cane growth.` },
-    { factor: "Soil Type", farmer_label: "Soil Type", value: soilType, status: "Favorable", impact: "positive", importance_weight: 0.12, simple_explanation: `${soilType} provides optimal deep rooting and water holding capacity.` },
-    { factor: "Rainfall", farmer_label: "Rainfall", value: `${rain} mm`, status: "Good", impact: "positive", importance_weight: 0.12, simple_explanation: `Seasonal rainfall (${rain} mm) supports healthy canopy development.` },
-    { factor: "Pest Control", farmer_label: "Pest Control", value: pest, status: pMult >= 1.0 ? "Protected" : "Needs Attention", impact: pMult >= 1.0 ? "positive" : "negative", importance_weight: 0.11, simple_explanation: `${pest} pest control prevents loss from stem and shoot borers.` },
-    { factor: "Temperature", farmer_label: "Temperature", value: `${temp}°C`, status: "Good", impact: "positive", importance_weight: 0.10, simple_explanation: `Average temperature (${temp}°C) supports rapid vegetative stalk growth.` }
-  ];
+    { factor: "Irrigation", farmer_label: "Irrigation Schedule", value: irrigation, status: iMult >= 1.0 ? "Positive Driver" : "Limiting Factor", impact: iMult >= 1.0 ? "positive" : "negative", shap_contribution_q_acre: irrContrib, shap_contribution_tonnes_ha: Number((irrContrib * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(2)), importance_weight: 0.373, simple_explanation: iMult >= 1.0 ? `Irrigation frequency (${irrigation}) contributes positively to the modeled yield.` : `Irrigation frequency (${irrigation}) is pulling down the modeled yield compared to 2–3 times/week.` },
+    { factor: "Crop Duration", farmer_label: "Crop Duration", value: `${duration} months`, status: duration >= 12 ? "Positive Driver" : "Neutral", impact: duration >= 12 ? "positive" : "neutral", shap_contribution_q_acre: durContrib, shap_contribution_tonnes_ha: Number((durContrib * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(2)), importance_weight: 0.222, simple_explanation: `${duration}-month crop cycle reflects the modeled biomass accumulation window.` },
+    { factor: "Soil Type", farmer_label: "Soil Type", value: soilType, status: sMult >= 1.0 ? "Positive Driver" : "Neutral", impact: sMult >= 1.0 ? "positive" : "neutral", shap_contribution_q_acre: soilContrib, shap_contribution_tonnes_ha: Number((soilContrib * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(2)), importance_weight: 0.135, simple_explanation: `${soilType} is weighted for moisture and nutrient retention in the dataset.` },
+    { factor: "Pest Control", farmer_label: "Pest Control", value: pest, status: pMult >= 1.0 ? "Positive Driver" : "Limiting Factor", impact: pMult >= 1.0 ? "positive" : "negative", shap_contribution_q_acre: pestContrib, shap_contribution_tonnes_ha: Number((pestContrib * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(2)), importance_weight: 0.112, simple_explanation: `${pest} pest management protects modeled cane weight.` },
+    { factor: "Seed Variety", farmer_label: "Sugarcane Variety", value: variety, status: vMult >= 1.0 ? "Positive Driver" : "Neutral", impact: vMult >= 1.0 ? "positive" : "neutral", shap_contribution_q_acre: varContrib, shap_contribution_tonnes_ha: Number((varContrib * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(2)), importance_weight: 0.076, simple_explanation: `Variety ${variety} carries a ${vMult >= 1.0 ? "positive" : "baseline"} cultivar weight in the model.` },
+    { factor: "Soil Nutrients", farmer_label: "Soil Nutrients (NPK)", value: `N:${n} P:${p} K:${k} kg/ha`, status: npkContrib >= 0 ? "Positive Driver" : "Limiting Factor", impact: npkContrib >= 0 ? "positive" : "negative", shap_contribution_q_acre: npkContrib, shap_contribution_tonnes_ha: Number((npkContrib * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(2)), importance_weight: 0.045, simple_explanation: `Nutrient levels (N: ${n}, P: ${p}, K: ${k} kg/ha) contribute ${npkContrib >= 0 ? "positively" : "negatively"} relative to dataset baseline.` },
+    { factor: "Temperature", farmer_label: "Temperature & Sunlight", value: `${temp}°C · ${sun}h`, status: climateContrib >= 0 ? "Positive Driver" : "Limiting Factor", impact: climateContrib >= 0 ? "positive" : "neutral", shap_contribution_q_acre: climateContrib, shap_contribution_tonnes_ha: Number((climateContrib * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(2)), importance_weight: 0.037, simple_explanation: `Temperature (${temp}°C), sunlight (${sun}h), and rainfall (${rain} mm) reflect local agro-climatic input weights.` }
+  ].sort((a, b) => Math.abs(b.shap_contribution_q_acre) - Math.abs(a.shap_contribution_q_acre));
 
   return {
     status: "success",
@@ -163,16 +185,35 @@ function fallbackSugarcanePrediction(features: SugarcaneFeatures) {
       predicted_yield: predT,
       range_q_acre: { min: rangeMinQ, max: rangeMaxQ },
       range_tonnes_ha: { min: rangeMinT, max: rangeMaxT },
+      uncertainty: {
+        method: "5-Fold CV Out-of-Fold Conformal Quantile",
+        coverage: "90%",
+        margin_q_acre: q90Margin,
+        margin_tonnes_ha: Number((q90Margin * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(1)),
+        q80_margin_q_acre: 31.85,
+        residual_std_q_acre: 25.63,
+        note: "Prediction interval reflects historical out-of-fold residuals, not a guaranteed harvest outcome."
+      },
+      regional_benchmark: {
+        benchmark_q_acre: regionalBenchmarkQ,
+        benchmark_tonnes_ha: Number((regionalBenchmarkQ * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(1)),
+        delta_q_acre: benchmarkDeltaQ,
+        delta_tonnes_ha: Number((benchmarkDeltaQ * QUINTALS_PER_ACRE_TO_TONNES_PER_HA).toFixed(1)),
+        source: "Kaggle Sugarcane Dataset (3,500 Indian farm observations)"
+      },
+      missing_inputs: [],
       primary_unit: "tonnes/ha",
       source_unit: "quintals/acre",
       conversion_factor: QUINTALS_PER_ACRE_TO_TONNES_PER_HA,
-      confidence_percent: 94.5,
+      causation_disclaimer: "Feature contributions explain how the trained model weights inputs; they do not establish agricultural causation.",
       model_info: {
-        name: "XGBoost Regressor",
-        version: "v1.4.0-sugarcane",
-        r2_score: 0.9402,
-        mae_q_acre: 21.22,
-        dataset: "Kaggle Sugarcane Dataset (Maharashtra Benchmark)"
+        name: "XGBoost Regressor (Tuned)",
+        version: "v2.0.0-sugarcane",
+        r2_score: 0.9502,
+        cv_r2_mean: 0.9495,
+        mae_q_acre: 19.48,
+        rmse_q_acre: 24.45,
+        dataset: "Kaggle Sugarcane Dataset (3,500 rows)"
       }
     },
     feature_importance: explanations,

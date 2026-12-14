@@ -172,12 +172,37 @@ const FarmEventSchema = new Schema({
 const ModelVersionSchema = new Schema({
   modelName: { type: String, required: true },
   algorithm: { type: String, required: true },
-  accuracyR2: { type: Number, default: 0.94 },
-  maeMetric: { type: Number, default: 21.2 },
-  rmseMetric: { type: Number, default: 26.8 },
+  accuracyR2: { type: Number, default: 0.9502 },
+  maeMetric: { type: Number, default: 19.48 },
+  rmseMetric: { type: Number, default: 24.45 },
   trainedAt: { type: Date, default: Date.now },
   dataset: { type: String, default: "Kaggle Sugarcane Dataset" },
   status: { type: String, default: "active" },
+}, { timestamps: true });
+
+const FarmInterventionSchema = new Schema({
+  farmerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  farmId: { type: Schema.Types.ObjectId, ref: "Farm", required: true, index: true },
+  fieldId: { type: Schema.Types.ObjectId, ref: "Field", required: true, index: true },
+  fieldCode: { type: String, required: true },
+  fieldName: { type: String, required: true },
+  recommendationId: { type: String },
+  category: { type: String, enum: ["water", "soil", "pest", "crop_health", "general"], default: "water" },
+  issue: { type: String, required: true },
+  whyItMatters: { type: String, required: true },
+  recommendedAction: { type: String, required: true },
+  priority: { type: String, enum: ["high", "medium", "low"], default: "medium" },
+  timeframe: { type: String, default: "Within 48 hours" },
+  expectedOutcome: { type: String, required: true },
+  supportingData: { type: String, default: "" },
+  cropStage: { type: String, default: "Grand Growth" },
+  status: { type: String, enum: ["planned", "in_progress", "completed", "skipped"], default: "planned" },
+  implementedDate: { type: Date },
+  quantityUsed: { type: String, default: "" },
+  farmerObservation: { type: String, default: "" },
+  initialSnapshot: { type: Schema.Types.Mixed },
+  observations: [{ type: Schema.Types.Mixed }],
+  outcome: { type: Schema.Types.Mixed },
 }, { timestamps: true });
 
 // Native Mongoose Models
@@ -193,6 +218,7 @@ const NativeRecommendation = mongoose.model("Recommendation", RecommendationSche
 const NativeSimulation = mongoose.model("Simulation", SimulationSchema);
 const NativeFarmEvent = mongoose.model("FarmEvent", FarmEventSchema);
 const NativeModelVersion = mongoose.model("ModelVersion", ModelVersionSchema);
+const NativeFarmIntervention = mongoose.model("FarmIntervention", FarmInterventionSchema);
 
 // ==========================================
 // 2. High-Performance In-Memory Document Store Fallback
@@ -243,9 +269,18 @@ class InMemoryCollection {
 
   private wrapDoc(raw: any) {
     if (!raw) return null;
+    const collection = this;
     const doc = { ...raw };
     doc._id = doc._id || generateHexId();
     doc.save = async function() {
+      const idx = collection.docs.findIndex(d => d._id?.toString() === doc._id?.toString());
+      const toStore = { ...doc, updatedAt: new Date() };
+      delete toStore.save;
+      if (idx !== -1) {
+        collection.docs[idx] = toStore;
+      } else {
+        collection.docs.push(toStore);
+      }
       return doc;
     };
     return doc;
@@ -397,6 +432,7 @@ const inMemoryStores: { [key: string]: InMemoryCollection } = {
   Simulation: new InMemoryCollection("Simulation"),
   FarmEvent: new InMemoryCollection("FarmEvent"),
   ModelVersion: new InMemoryCollection("ModelVersion"),
+  FarmIntervention: new InMemoryCollection("FarmIntervention"),
 };
 
 function getModelProxy<T>(name: string, nativeModel: any): any {
@@ -427,6 +463,7 @@ export const Recommendation = getModelProxy("Recommendation", NativeRecommendati
 export const Simulation = getModelProxy("Simulation", NativeSimulation);
 export const FarmEvent = getModelProxy("FarmEvent", NativeFarmEvent);
 export const ModelVersion = getModelProxy("ModelVersion", NativeModelVersion);
+export const FarmIntervention = getModelProxy("FarmIntervention", NativeFarmIntervention);
 
 // Backward compatibility aliases if needed
 export const Crop = Field;

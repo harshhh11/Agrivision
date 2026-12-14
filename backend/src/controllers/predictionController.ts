@@ -136,3 +136,71 @@ export async function getModelMetadata(req: AuthRequest, res: Response) {
     return res.status(500).json({ message: "Failed to fetch model metadata", error: err.message });
   }
 }
+
+export async function explainFieldPrediction(req: AuthRequest, res: Response) {
+  try {
+    const { fieldId } = req.params;
+    let targetField = null;
+    if (fieldId && fieldId !== "default" && fieldId.match(/^[0-9a-fA-F]{24}$/)) {
+      targetField = await Field.findById(fieldId);
+    }
+    if (!targetField) {
+      targetField = await Field.findOne();
+    }
+    if (!targetField) {
+      return res.status(404).json({ message: "Parcel not found" });
+    }
+
+    const missingInputs: string[] = [];
+    if (targetField.rainfallMm === undefined || targetField.rainfallMm === null) missingInputs.push("rainfall");
+    if (targetField.temperatureC === undefined || targetField.temperatureC === null) missingInputs.push("temperature");
+    if (targetField.dailySunlightHours === undefined || targetField.dailySunlightHours === null) missingInputs.push("sunlight");
+    if (targetField.nitrogen === undefined || targetField.nitrogen === null) missingInputs.push("nitrogen");
+    if (targetField.phosphorus === undefined || targetField.phosphorus === null) missingInputs.push("phosphorus");
+    if (targetField.potassium === undefined || targetField.potassium === null) missingInputs.push("potassium");
+    if (!targetField.soilType) missingInputs.push("soil_type");
+    if (!targetField.cropDurationMonths) missingInputs.push("crop_duration");
+    if (!targetField.irrigationFrequency) missingInputs.push("irrigation_frequency");
+    if (!targetField.pestControl) missingInputs.push("pest_control");
+    if (!targetField.cropVariety) missingInputs.push("seed_variety");
+
+    const featureInputs = {
+      rainfall: Number(targetField.rainfallMm ?? 1240),
+      temperature: Number(targetField.temperatureC ?? 29.2),
+      sunlight: Number(targetField.dailySunlightHours ?? 8.2),
+      nitrogen: Number(targetField.nitrogen ?? 240),
+      phosphorus: Number(targetField.phosphorus ?? 80),
+      potassium: Number(targetField.potassium ?? 160),
+      soil_type: targetField.soilType || "Black Soil",
+      crop_duration: Number(targetField.cropDurationMonths ?? 12),
+      irrigation_frequency: targetField.irrigationFrequency || "2 times/week",
+      pest_control: targetField.pestControl || "Integrated",
+      seed_variety: targetField.cropVariety || "Co 86032",
+      farm_id: targetField.farmId?.toString(),
+      field_id: targetField._id?.toString(),
+    };
+
+    const mlResponse = await requestYieldPrediction(featureInputs);
+    const modelInfo = await requestModelInfo();
+
+    return res.json({
+      status: "success",
+      field: {
+        _id: targetField._id,
+        code: targetField.code,
+        name: targetField.name,
+        cropVariety: targetField.cropVariety,
+        cropStage: targetField.cropStage,
+        areaAcres: targetField.areaAcres,
+        areaHa: targetField.areaHa,
+      },
+      missingInputs,
+      prediction: mlResponse.prediction,
+      feature_importance: mlResponse.feature_importance || [],
+      explainable_narrative: mlResponse.explainable_narrative || null,
+      model_metadata: modelInfo.metadata || modelInfo,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ message: "Failed to explain parcel prediction", error: err.message });
+  }
+}

@@ -1,13 +1,30 @@
 {
-  "model_name": "XGBoost Regressor",
-  "model_version": "v1.4.0-sugarcane",
-  "training_timestamp": "2026-09-22T23:04:10.127993",
+  "model_name": "XGBoost Regressor (Tuned)",
+  "model_version": "v2.0.0-sugarcane",
+  "training_timestamp": "2026-12-15T01:26:26.215690",
   "dataset_name": "Kaggle Sugarcane Dataset",
   "dataset_rows": 3500,
+  "cleaning_report": {
+    "raw_rows": 3500,
+    "cleaned_rows": 3500,
+    "duplicates_removed": 0,
+    "missing_pest_control_normalized": 259,
+    "target_min_q_acre": 220.0,
+    "target_max_q_acre": 971.3,
+    "target_mean_q_acre": 451.41,
+    "target_std_q_acre": 113.28
+  },
   "target_variable": "Final Sugarcane Yield",
   "native_target_unit": "quintals/acre",
   "conversion_unit": "tonnes/ha",
   "conversion_factor": 0.247105,
+  "regional_benchmark_q_acre": 451.4,
+  "uncertainty": {
+    "method": "5-Fold CV Out-of-Fold Conformal Quantile",
+    "q80_margin_q_acre": 31.85,
+    "q90_margin_q_acre": 41.36,
+    "residual_std_q_acre": 25.63
+  },
   "features": {
     "numerical": [
       "Rainfall",
@@ -17,6 +34,13 @@
       "Phosphorus",
       "Potassium",
       "Crop Duration"
+    ],
+    "engineered": [
+      "NPK_Total",
+      "N_to_P_Ratio",
+      "N_to_K_Ratio",
+      "Thermal_Sunlight_Index",
+      "Rain_Per_Month"
     ],
     "categorical": [
       "Soil Type",
@@ -32,6 +56,11 @@
       "Phosphorus",
       "Potassium",
       "Crop Duration",
+      "NPK_Total",
+      "N_to_P_Ratio",
+      "N_to_K_Ratio",
+      "Thermal_Sunlight_Index",
+      "Rain_Per_Month",
       "Soil Type",
       "Irrigation Frequency",
       "Pest Control",
@@ -40,34 +69,76 @@
   },
   "model_comparisons": [
     {
-      "algorithm": "Random Forest Regressor",
-      "mae": 35.94,
-      "rmse": 44.99,
-      "r2": 0.8314
+      "algorithm": "Ridge Regression (Baseline)",
+      "mae": 39.52,
+      "rmse": 48.06,
+      "r2": 0.8077,
+      "cv_r2_mean": 0.8272,
+      "cv_r2_std": 0.0058
     },
     {
-      "algorithm": "XGBoost Regressor",
-      "mae": 21.22,
-      "rmse": 26.79,
-      "r2": 0.9402
+      "algorithm": "Decision Tree Regressor",
+      "mae": 48.75,
+      "rmse": 61.63,
+      "r2": 0.6837,
+      "cv_r2_mean": 0.6611,
+      "cv_r2_std": 0.0269
+    },
+    {
+      "algorithm": "Random Forest (XGBRF)",
+      "mae": 39.17,
+      "rmse": 49.75,
+      "r2": 0.7939,
+      "cv_r2_mean": 0.7985,
+      "cv_r2_std": 0.0156
+    },
+    {
+      "algorithm": "XGBoost Regressor (Tuned)",
+      "mae": 19.48,
+      "rmse": 24.45,
+      "r2": 0.9502,
+      "cv_r2_mean": 0.9495,
+      "cv_r2_std": 0.0023
+    },
+    {
+      "algorithm": "XGBoost Regressor (Regularized)",
+      "mae": 19.64,
+      "rmse": 24.59,
+      "r2": 0.9497,
+      "cv_r2_mean": 0.949,
+      "cv_r2_std": 0.0023
     }
   ],
   "selected_metrics": {
-    "mae": 21.22,
-    "rmse": 26.79,
-    "r2": 0.9402
+    "mae": 19.48,
+    "rmse": 24.45,
+    "r2": 0.9502,
+    "cv_r2_mean": 0.9495,
+    "cv_r2_std": 0.0023
+  },
+  "baseline_comparison": {
+    "previous_r2": 0.9502,
+    "previous_mae": 19.48,
+    "r2_delta": 0.0,
+    "mae_delta": 0.0,
+    "promoted": true
   },
   "feature_importances": {
-    "Rainfall": 0.0012,
-    "Average Temperature": 0.0344,
-    "Daily Sunlight": 0.013,
-    "Nitrogen": 0.0178,
-    "Phosphorus": 0.0054,
-    "Potassium": 0.0096,
-    "Crop Duration": 0.222,
-    "Soil Type": 0.1351,
-    "Irrigation Frequency": 0.3732,
-    "Pest Control": 0.112,
-    "Sugarcane Seed Variety": 0.0762
+    "Rainfall": 0.0023,
+    "Average Temperature": 0.0349,
+    "Daily Sunlight": 0.0122,
+    "Nitrogen": 0.0055,
+    "Phosphorus": 0.0024,
+    "Potassium": 0.0022,
+    "Crop Duration": 0.1854,
+    "NPK_Total": 0.0312,
+    "N_to_P_Ratio": 0.0017,
+    "N_to_K_Ratio": 0.0012,
+    "Thermal_Sunlight_Index": 0.0109,
+    "Rain_Per_Month": 0.0062,
+    "Soil Type": 0.1838,
+    "Irrigation Frequency": 0.3197,
+    "Pest Control": 0.1214,
+    "Sugarcane Seed Variety": 0.0787
   }
 }
